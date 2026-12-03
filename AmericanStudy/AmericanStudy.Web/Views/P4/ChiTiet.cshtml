@@ -1,0 +1,156 @@
+@model AmericanStudy.Web.ViewModels.P4LopChiTietVm
+@{
+    ViewData["Title"] = "Đối chiếu hoàn thành trình độ";
+}
+<div class="container my-4" style="max-width:1050px">
+    <a asp-action="Index" class="text-decoration-none">← Danh sách lớp cần đối chiếu</a>
+    <h2 class="text-primary mt-3">Đối chiếu lớp và tiến độ kỹ năng</h2>
+    <h5>@Model.MaLop <small class="text-muted">– @Model.TenChuongTrinh / @Model.TenTrinhDo</small></h5>
+
+    @if (TempData["P4Ok"] is string p4ThongBaoOk)
+    {
+        <div class="alert alert-success">@p4ThongBaoOk</div>
+    }
+    @if (TempData["P4Loi"] is string p4ThongBaoLoi)
+    {
+        <div class="alert alert-danger">@p4ThongBaoLoi</div>
+    }
+
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">1. Thông tin lớp</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Trạng thái lớp</dt><dd class="col-sm-7">@(AsBadge.For(Convert.ToString(Model.TrangThaiLop)).Text)</dd>
+                <dt class="col-sm-5">Ngày bắt đầu</dt><dd class="col-sm-7">@Model.NgayBatDau.ToString("dd/MM/yyyy")</dd>
+                <dt class="col-sm-5">Ngày đối chiếu (giờ Việt Nam)</dt><dd class="col-sm-7">@Model.NgayDoiChieu.ToString("dd/MM/yyyy")</dd>
+                <dt class="col-sm-5">Trình độ tiếp theo</dt><dd class="col-sm-7">@(Model.LaTrinhDoCuoi ? "Không có (Advanced)" : Model.TenTrinhDoTiepTheo)</dd>
+                <dt class="col-sm-5">Đã xác nhận lên trình độ</dt><dd class="col-sm-7">@(Model.NgayDaXacNhan?.ToString("dd/MM/yyyy") ?? "Chưa")</dd>
+                <dt class="col-sm-5">Học viên hiện tại / chờ vào</dt><dd class="col-sm-7">@Model.SoThanhVienHienTai / @Model.SoThanhVienChoVao</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">2. Số buổi theo lịch đã chốt của từng kỹ năng </div>
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead><tr><th>Kỹ năng</th><th>Ca/tuần</th><th>Buổi theo lịch đã tạo</th><th>Đã chốt và đã diễn ra</th><th>Chưa chốt</th><th>Đã hủy</th></tr></thead>
+                <tbody>
+                @foreach (var kyNang in Model.KyNangs)
+                {
+                    <tr>
+                        <td class="fw-semibold">@kyNang.TenKyNang</td>
+                        <td>@kyNang.SoCa</td>
+                        <td>@kyNang.SoBuoiTheoLich</td>
+                        <td>@kyNang.DaChotHopLeTheoThoiGian @(Model.LaTrinhDoCuoi ? "(tích lũy)" : "/ 15")</td>
+                        <td>@kyNang.ChuaChot</td>
+                        <td>@kyNang.DaHuy</td>
+                    </tr>
+                }
+                @if (Model.KyNangs.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-danger">Chưa có danh mục kỹ năng của chương trình.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body">
+            @if (!Model.DuCaDungKyNang)
+            {
+                <div class="alert alert-warning mb-2">Ca học chưa đủ hoặc không đúng một ca mỗi kỹ năng. Cần rà soát dữ liệu lớp trước khi xác nhận.</div>
+            }
+            @if (Model.CoBuoiDaChotTrongTuongLai)
+            {
+                <div class="alert alert-warning mb-2">Có buổi đã chốt ở thời điểm tương lai so với giờ thật Việt Nam (dữ liệu Time Test hoặc nhập bất thường). Chưa cho xác nhận hoàn thành trình độ.</div>
+            }
+            <p class="text-muted small mb-0">Buổi bổ sung, buổi chưa chốt và buổi đã hủy không cộng vào số buổi đã dạy. Chốt buổi ở ngày tương lai chưa được tính là đã diễn ra.</p>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">3. Đề xuất và xác nhận (chỉ cấp lớp)</div>
+        <div class="card-body">
+            @if (Model.NgayDaXacNhan.HasValue)
+            {
+                <div class="alert alert-success">Lớp đã xác nhận hoàn thành ngày @Model.NgayDaXacNhan.Value.ToString("dd/MM/yyyy"). Không xác nhận lần hai. Tiếp theo: tạo lớp trình độ mới qua chức năng Tạo lớp, đối chiếu từng học viên, rồi xử lý đóng lớp khi lớp cũ hết thành viên.</div>
+            }
+            else if (Model.DuDieuKienXacNhanLenTrinhDo)
+            {
+                <div class="alert alert-success">Mọi kỹ năng đã có ít nhất 15 buổi Theo lịch đã chốt và đã diễn ra. Đủ điều kiện xác nhận lớp @Model.TenTrinhDo đã hoàn thành khóa; trình độ tiếp theo là <strong>@Model.TenTrinhDoTiepTheo</strong>.</div>
+                <form asp-action="XacNhanLenTrinhDo" method="post" asp-antiforgery="true">
+                    <input type="hidden" name="LopHocId" value="@Model.LopHocId" />
+                    <input type="hidden" name="NgayXacNhan" value="@Model.NgayDoiChieu.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="ChuKyDoiChieu" value="@Model.ChuKyDoiChieu" />
+                    <div class="form-check mb-2">
+                        <input id="xacNhanP4KyNang" name="DaDoiChieuDu15MoiKyNang" value="true" type="checkbox" class="form-check-input" required />
+                        <label for="xacNhanP4KyNang" class="form-check-label">Tôi đã đối chiếu tối thiểu 15 buổi đã chốt cho từng kỹ năng.</label>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input id="xacNhanP4PhanVi" name="DaHieuChuaChuyenHocVien" value="true" type="checkbox" class="form-check-input" required />
+                        <label for="xacNhanP4PhanVi" class="form-check-label">Tôi hiểu bước này chỉ xác nhận lớp, chưa cập nhật trình độ hoặc chuyển học viên.</label>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Xác nhận lớp hoàn thành trình độ</button>
+                </form>
+            }
+            else if (Model.LaTrinhDoCuoi && Model.DuDieuKienNhacAdvanced)
+            {
+                <div class="alert alert-info mb-2">Lớp Advanced đã hết buổi theo lịch chưa chốt và hiện còn học viên. <strong>Nhắc mở khóa Advanced tiếp theo</strong>. Nhân viên có thể mở biểu mẫu mở khóa để chọn ngày bắt đầu khóa mới, ca và giáo viên; hệ thống kiểm tra lại toàn bộ khi xác nhận.</div>
+                <a asp-action="MoKhoaAdvanced" asp-route-lopHocId="@Model.LopHocId" class="btn btn-primary">Đối chiếu và mở khóa Advanced</a>
+            }
+            else if (Model.LaTrinhDoCuoi)
+            {
+                <div class="alert alert-warning mb-2">Advanced chưa đủ điều kiện nhắc mở khóa hoặc lớp không còn học viên. Không xác nhận lên trình độ vì Advanced là trình độ cuối của chương trình.</div>
+                <a asp-action="MoKhoaAdvanced" asp-route-lopHocId="@Model.LopHocId" class="btn btn-outline-secondary">Xem điều kiện mở khóa Advanced</a>
+            }
+            else
+            {
+                <div class="alert alert-warning mb-0">Chưa đủ điều kiện xác nhận (cần ít nhất 15 buổi đã chốt ở <strong>mọi</strong> kỹ năng, đủ ca học và trình độ tiếp theo hợp lệ). Hãy chốt buổi trong Lịch buổi học rồi đối chiếu lại.</div>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">4. Danh sách thành viên đang ở lớp hoặc chờ vào</div>
+        <div class="card-body">
+            @if (Model.ThanhViens.Count == 0)
+            {
+                <p class="text-muted mb-0">Hiện không có thành viên cần đối chiếu.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped align-middle">
+                        <thead><tr><th>Học viên</th><th>Ngày vào</th><th>Trạng thái giai đoạn</th><th>Thao tác hiện có</th></tr></thead>
+                        <tbody>
+                            @foreach (var thanhVien in Model.ThanhViens)
+                            {
+                                <tr>
+                                    <td>@thanhVien.MaHocVien – @thanhVien.HoTen</td>
+                                    <td>@thanhVien.NgayVao.ToString("dd/MM/yyyy")</td>
+                                    <td>@thanhVien.TrangThai</td>
+                                    <td>
+                                        <a asp-controller="P4" asp-action="TienDoHocVien"
+                                           asp-route-lopHocId="@Model.LopHocId"
+                                           asp-route-hocVienId="@thanhVien.HocVienId"
+                                           class="btn btn-outline-primary btn-sm mb-1">Xem tiến độ</a>
+                                        @if (Model.NgayDaXacNhan.HasValue && !Model.LaTrinhDoCuoi)
+                                        {
+                                            <a asp-controller="P4" asp-action="XuLyHocVien"
+                                               asp-route-lopHocId="@Model.LopHocId"
+                                               asp-route-hocVienId="@thanhVien.HocVienId"
+                                               class="btn btn-outline-danger btn-sm mb-1">Xử lý lên trình độ</a>
+                                        }
+                                        <a asp-controller="KetQuaDanhGia" asp-action="ChiTiet"
+                                           asp-route-hocVienId="@thanhVien.HocVienId"
+                                           class="btn btn-outline-secondary btn-sm mb-1">Phiếu điểm</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

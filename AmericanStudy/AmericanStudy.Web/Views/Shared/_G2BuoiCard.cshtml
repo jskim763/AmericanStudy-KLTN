@@ -1,0 +1,66 @@
+@model AmericanStudy.Web.ViewModels.G2LichDayBuoiVm
+@using AmericanStudy.Web.Ui
+@{
+    var now = (DateTime)(ViewData["G2BusinessNow"] ?? DateTime.Now);
+    var nhan = Model.TrangThai == "cancelled" ? "Đã hủy" : Model.NhanTrangThai(now);
+    var badge = AsBadge.ForSessionLabel(nhan);
+}
+<article class="as-session-card">
+    <div class="as-session-head">
+        <strong class="as-session-time">@Model.GioBatDau.ToString("HH:mm")–@Model.GioKetThuc.ToString("HH:mm")</strong>
+        <span class="as-badge @badge.CssClass">@badge.Text</span>
+    </div>
+    <div class="as-session-title">@Model.MaLop</div>
+    <div class="as-session-skill">@Model.KyNang</div>
+    @if (!string.IsNullOrWhiteSpace(Model.BaiHoc))
+    {
+        <div class="as-session-meta">Bài học: @Model.BaiHoc</div>
+    }
+    <div class="as-session-meta">
+        @Model.TenGv
+        @if (Model.TenTa != "Không có TA")
+        {
+            <span> · Trợ giảng: @Model.TenTa</span>
+        }
+    </div>
+    @if (Model.CoDayThay)
+    {
+        <span class="as-badge as-badge-neutral" title="Buổi học có phân công người dạy thay">Có dạy thay</span>
+    }
+    <div class="as-session-meta">
+        @if (Model.HocOnline)
+        {
+            if (!string.IsNullOrWhiteSpace(Model.LinkOnline))
+            {
+                <a href="@Model.LinkOnline" target="_blank" rel="noopener noreferrer">Học trực tuyến</a>
+            }
+            else
+            {
+                <span>Trực tuyến · Chưa có liên kết</span>
+            }
+        }
+        else
+        {
+            <span>Phòng: @(Model.MaPhong ?? "Chưa có phòng")</span>
+        }
+        <span> · Sĩ số: @Model.SiSo</span>
+    </div>
+    <div class="as-session-actions">
+        @if (Model.Quyen.DuocGhiNhan)
+        {
+            <a class="as-btn-primary" asp-controller="BuoiHoc" asp-action="DiemDanh" asp-route-id="@Model.BuoiId">Ghi nhận buổi</a>
+        }
+        else
+        {
+            <a class="as-btn-outline" asp-controller="BuoiHoc" asp-action="ChiTiet" asp-route-id="@Model.BuoiId">Xem buổi</a>
+        }
+        @if (Model.Quyen.DuocNhapThay)
+        {
+            <a class="as-btn-outline" asp-controller="BuoiHoc" asp-action="NhapThay" asp-route-id="@Model.BuoiId">Nhập thay</a>
+        }
+        @if (Model.Quyen.DuocChot)
+        {
+            <a class="as-btn-outline" asp-controller="BuoiHoc" asp-action="ChiTiet" asp-route-id="@Model.BuoiId">Kiểm tra để chốt</a>
+        }
+    </div>
+</article>

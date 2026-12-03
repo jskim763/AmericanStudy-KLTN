@@ -1,0 +1,218 @@
+@model AmericanStudy.Web.ViewModels.Uc4DieuHanhVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Điều hành buổi học";
+    bool choGhi = Model.TrangThai == TrangThaiBuoiHoc.Pending;
+    bool chuaDienRa = choGhi && !Model.DaBatDau;
+}
+<div class="container py-4">
+    <a asp-action="ChiTiet" asp-route-id="@Model.BuoiHocId" class="text-decoration-none">← Chi tiết buổi học</a>
+    <h1 class="h3 mt-3 text-primary">Điều hành buổi #@Model.BuoiHocId — @Model.MaLop</h1>
+    <p class="text-muted">Kỹ năng <strong>@Model.KyNang</strong> · @Model.Ngay.ToString("dd/MM/yyyy")
+        @Model.GioBatDau.ToString("HH:mm")–@Model.GioKetThuc.ToString("HH:mm") · Trạng thái: @(AsBadge.For(Convert.ToString(Model.TrangThai)).Text)</p>
+
+    @if (TempData["UC4_OK"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["UC4_ERROR"] is string loi)
+    {
+        <div class="alert alert-danger">@loi</div>
+    }
+
+    @if (Model.LaStaff && choGhi)
+    {
+        <div class="card my-3 border-danger">
+            <div class="card-header fw-semibold text-danger">Hủy buổi @(Model.LoaiBuoi == LoaiBuoiHoc.Regular ? "và lùi lịch theo kỹ năng" : "bổ sung")</div>
+            <div class="card-body">
+                <p class="small text-muted">Chỉ hủy khi chưa điểm danh. Buổi Theo lịch: thêm đúng một buổi vào ca kế tiếp của kỹ năng này và lùi các bài chưa dạy trong cùng transaction. Các lượt học bù sai bài giữ lịch sử, cần xếp lại.</p>
+                <form method="post" asp-action="HuyVaLui"
+                      onsubmit="return confirm('Xác nhận HỦY buổi và tự lùi lịch nếu đây là buổi Theo lịch? Không thể hoàn tác bằng giao diện.');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.BuoiHocId" />
+                    <label for="uc4LyDoHuy" class="form-label">Lý do hủy (bắt buộc)</label>
+                    <textarea id="uc4LyDoHuy" class="form-control" rows="2" name="lyDo" minlength="3" maxlength="255" required></textarea>
+                    <button class="btn btn-outline-danger mt-2" type="submit">Hủy buổi / lùi lịch</button>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.LaStaff && Model.LaLopMotMot && chuaDienRa && Model.LoaiBuoi == LoaiBuoiHoc.Regular)
+    {
+        <div class="card my-3">
+            <div class="card-header fw-semibold">Đổi ngày/giờ buổi theo lịch lớp 1-1</div>
+            <div class="card-body">
+                <p class="small text-muted">Giữ nguyên ca gốc, kỹ năng và bài. Máy chủ kiểm tra giai đoạn thành viên, hợp đồng ở cả hai ngày, GV/TA thực tế và tất cả buổi trùng giờ, kể cả buổi bổ sung. Nếu đã có phòng, phòng sẽ được bỏ để lễ tân xếp lại. Học viên học bù cần được thông báo giờ mới.</p>
+                <form method="post" asp-action="DoiGioMotMot" class="row g-3"
+                      onsubmit="return confirm('Xác nhận đổi ngày/giờ buổi 1-1? Học viên học bù cần được thông báo.');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.BuoiHocId" />
+                    <div class="col-md-4">
+                        <label class="form-label" for="uc4DoiNgay">Ngày mới</label>
+                        <input id="uc4DoiNgay" class="form-control" type="date" name="ngayMoi" value="@Model.Ngay.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="uc4DoiTu">Từ giờ</label>
+                        <input id="uc4DoiTu" class="form-control" type="time" name="gioBatDauMoi" value="@Model.GioBatDau.ToString("HH:mm")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="uc4DoiDen">Đến giờ</label>
+                        <input id="uc4DoiDen" class="form-control" type="time" name="gioKetThucMoi" value="@Model.GioKetThuc.ToString("HH:mm")" required />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-outline-primary">Đổi ngày/giờ buổi 1-1</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.LaStaff && chuaDienRa)
+    {
+        <div class="card my-3">
+            <div class="card-header fw-semibold">Phân công GV/TA dạy thay cho buổi này</div>
+            <div class="card-body">
+                <p class="small text-muted">Để “Theo phân công” nếu không thay. Đổi người dạy thay không thay phân công thường xuyên. Máy chủ chặn sai loại, sai kỹ năng, ngừng dạy và trùng giờ.</p>
+                <form method="post" asp-action="DayThay" class="row g-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.BuoiHocId" />
+                    <div class="col-md-6">
+                        <label for="uc4GvThay" class="form-label">GV dạy thay</label>
+                        <select id="uc4GvThay" name="gvDayThayId" class="form-select">
+                            <option value="">Theo phân công của kỹ năng</option>
+                            @foreach (var gv in Model.GiaoVien)
+                            {
+                                <option value="@gv.Id" selected="@(Model.GvDayThayId == gv.Id)">@gv.Ten (#@gv.Id)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="uc4TaThay" class="form-label">TA dạy thay (không bắt buộc)</label>
+                        <select id="uc4TaThay" name="taDayThayId" class="form-select">
+                            <option value="">Theo phân công (có thể không có TA)</option>
+                            @foreach (var ta in Model.TroGiang)
+                            {
+                                <option value="@ta.Id" selected="@(Model.TaDayThayId == ta.Id)">@ta.Ten (#@ta.Id)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-outline-primary">Lưu người dạy thay</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.CoTheThemBuoi)
+    {
+        <div class="card my-3">
+            <div class="card-header fw-semibold">Thêm buổi bổ sung 1-1 · @Model.KyNang</div>
+            <div class="card-body">
+                <p class="small text-muted">Buổi mới luôn gắn ca gốc của kỹ năng này; giờ thực tế chọn riêng. Cần GV thực tế không trùng lịch và đúng một học viên chính có hợp đồng phù hợp. Advanced có thể để trống bài và ghi chủ đề.</p>
+                <form method="post" asp-action="ThemBuoi" class="row g-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.BuoiHocId" />
+                    <div class="col-md-4">
+                        <label class="form-label" for="uc4NgayBoSung">Ngày bổ sung</label>
+                        <input id="uc4NgayBoSung" type="date" name="ngay" class="form-control" value="@Model.NgayBuoiBoSung.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="uc4TuGio">Từ giờ</label>
+                        <input id="uc4TuGio" type="time" name="gioBatDau" class="form-control" value="@Model.GioBatDau.ToString("HH:mm")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="uc4DenGio">Đến giờ</label>
+                        <input id="uc4DenGio" type="time" name="gioKetThuc" class="form-control" value="@Model.GioKetThuc.ToString("HH:mm")" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="uc4BaiHoc">Bài học (Beginner/Intermediate bắt buộc)</label>
+                        <select id="uc4BaiHoc" name="baiHocId" class="form-select">
+                            <option value="">Không có bài (Advanced: nhập chủ đề)</option>
+                            @foreach (var bai in Model.BaiHoc)
+                            {
+                                <option value="@bai.Id">@bai.Ten</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="uc4GhiChuBoSung">Ghi chú / chủ đề</label>
+                        <input id="uc4GhiChuBoSung" class="form-control" maxlength="500" name="ghiChu" />
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-outline-primary">Tạo buổi bổ sung</button></div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (choGhi && !Model.LaLopMotMot && (Model.LaStaff && !Model.DaBatDau || !Model.LaStaff && Model.CoQuyenDuThem && Model.DaBatDau && !Model.DaKetThuc))
+    {
+        <div class="card my-3">
+            <div class="card-header fw-semibold">@(Model.LaStaff ? "Xếp học bù trước buổi" : "Học viên dự thêm tại buổi")</div>
+            <div class="card-body">
+                <p class="small text-muted">Học viên phải có lớp chính khác cùng trình độ, đúng hợp đồng chương trình/hình thức nhóm; máy chủ kiểm tra sĩ số, một lượt mỗi buổi và bài mục tiêu.</p>
+                <form method="post" asp-action="@(Model.LaStaff ? "XepHocBu" : "DuThem")" class="row g-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.BuoiHocId" />
+                    <div class="col-md-5">
+                        <label for="uc4MaHocBu" class="form-label">Mã học viên</label>
+                        <input id="uc4MaHocBu" type="text" name="maHocVien" class="form-control" maxlength="30" placeholder="Ví dụ: HVTEST003" required />
+                    </div>
+                    <div class="col-md-4"><button class="btn btn-outline-primary" type="submit">@(Model.LaStaff ? "Xếp học bù" : "Thêm học viên dự thêm")</button></div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <div class="card my-3">
+        <div class="card-header fw-semibold">Các lượt học bù đang lưu (@Model.SoLuotHocBu)</div>
+        <div class="card-body">
+            @if (Model.SoLuotHocBuCanThongBao > 0)
+            {
+                <div class="alert alert-warning">@Model.SoLuotHocBuCanThongBao lượt có bài mục tiêu không còn khớp bài hiện tại. Giữ nguyên lịch sử; cần liên hệ học viên và xếp lại hoặc sửa bài mục tiêu nếu học viên đồng ý.</div>
+            }
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle">
+                    <thead class="table-light"><tr><th>Mã HV</th><th>Họ tên</th><th>Bài mục tiêu</th><th>Điểm danh</th><th>Thao tác NVĐT</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.HocBu)
+                        {
+                            <tr>
+                                <td>@l.MaHocVien</td><td>@l.TenHocVien</td>
+                                <td>@(l.BaiMucTieu ?? "Không có (Advanced)")</td>
+                                <td>@(l.CoMat == true ? "Có mặt" : l.CoMat == false ? "Vắng" : "Chưa điểm danh")</td>
+                                <td>
+                                    @if (Model.LaStaff && chuaDienRa && !l.CoMat.HasValue)
+                                    {
+                                        <form asp-action="HuyLuotHocBu" method="post" class="d-flex gap-1 align-items-center flex-wrap mb-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@Model.BuoiHocId" />
+                                            <input type="hidden" name="luotId" value="@l.LuotId" />
+                                            <input type="text" name="lyDo" maxlength="255" minlength="3" class="form-control form-control-sm" style="max-width:220px" placeholder="Lý do hủy lượt" required />
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Hủy lượt</button>
+                                        </form>
+                                        @if (l.BaiKhongConKhop && Model.CoBaiHoc)
+                                        {
+                                            <form asp-action="SuaBaiMucTieu" method="post" onsubmit="return confirm('Đã xác nhận học viên đồng ý học bài hiện tại?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@Model.BuoiHocId" />
+                                                <input type="hidden" name="luotId" value="@l.LuotId" />
+                                                <button class="btn btn-sm btn-outline-warning" type="submit">Nhận bài hiện tại (đã đồng ý)</button>
+                                            </form>
+                                        }
+                                    }
+                                    else { <span class="text-muted">Chỉ xem</span> }
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.HocBu.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-muted">Chưa có lượt học bù đang xếp vào buổi này.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

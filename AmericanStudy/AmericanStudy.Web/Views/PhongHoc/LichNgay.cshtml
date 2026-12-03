@@ -1,0 +1,120 @@
+@model AmericanStudy.Web.ViewModels.Uc9LichNgayVm
+@{
+    ViewData["Title"]="Xếp phòng trong ngày";
+    bool laLeTan=User.IsInRole("receptionist");
+    bool laStaff=User.IsInRole("staff");
+    string kieu = (ViewData["Uc9KieuXem"] as string) == "phong" ? "phong" : "buoi";
+}
+<div class="container my-4" style="max-width:1120px">
+    <h2 class="text-primary">Xếp phòng và lịch phòng</h2>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        @if(laLeTan){<a asp-action="Index" class="btn btn-outline-primary">Danh mục phòng</a>}
+        <a asp-action="InLich" asp-route-ngay="@Model.Ngay.ToString("yyyy-MM-dd")" target="_blank" class="btn btn-outline-secondary">In / Lưu PDF lịch phòng</a>
+    </div>
+    @if(TempData["UC9_OK"] is string ok){<div class="alert alert-success">@ok</div>}
+    @if(TempData["UC9_LOI"] is string err){<div class="alert alert-danger">@err</div>}
+    <div class="btn-group mb-3" role="group" aria-label="Kiểu xem lịch">
+        <a asp-action="LichNgay" asp-route-ngay="@Model.Ngay.ToString("yyyy-MM-dd")" asp-route-kieu="buoi"
+           class="btn @(kieu == "buoi" ? "btn-primary" : "btn-outline-primary")">Theo buổi</a>
+        <a asp-action="LichNgay" asp-route-ngay="@Model.Ngay.ToString("yyyy-MM-dd")" asp-route-kieu="phong"
+           class="btn @(kieu == "phong" ? "btn-primary" : "btn-outline-primary")">Theo phòng</a>
+    </div>
+    <form asp-action="LichNgay" method="get" class="row g-2 align-items-end mb-3">
+        <input type="hidden" name="kieu" value="@kieu" />
+        <div class="col-auto"><label class="form-label">Ngày cần xếp phòng</label>
+            <input class="form-control" type="date" name="ngay" value="@Model.Ngay.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-auto"><button class="btn btn-primary" type="submit">Xem lịch ngày</button></div>
+    </form>
+    <div class="as-room-summary mb-3" role="status">
+        <span>Ngày <strong>@Model.Ngay.ToString("dd/MM/yyyy")</strong></span>
+        <span><strong>@Model.BuoiOffline.Count</strong> buổi trực tiếp</span>
+        <span><strong>@Model.SoCanXep</strong> buổi cần xếp hoặc đổi phòng</span>
+    </div>
+    @if (kieu == "phong")
+    {
+        <div class="card"><div class="table-responsive"><table class="table table-striped align-middle mb-0">
+            <thead><tr><th>Phòng</th><th>Sức chứa</th><th>Lịch sử dụng trong ngày</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.LichTheoPhong)
+            {
+                <tr>
+                    <td><strong>@p.MaPhong</strong><div class="small text-muted">@p.TenPhong</div></td>
+                    <td>@p.SucChua</td>
+                    <td>
+                        @if (p.Buois.Count == 0)
+                        {
+                            <span class="text-success">Trống</span>
+                        }
+                        else
+                        {
+                            <ul class="list-unstyled mb-0">
+                            @foreach (var b in p.Buois)
+                            {
+                                <li class="mb-2">
+                                    <strong>@b.GioBatDau.ToString("HH:mm")–@b.GioKetThuc.ToString("HH:mm")</strong>
+                                    · @b.MaLop · @b.KyNang · sĩ số @b.SiSoBuoi
+                                    <span class="small text-muted">(@(AsBadge.For(b.TrangThai).Text))</span>
+                                    @if (b.SiSoBuoi > p.SucChua)
+                                    {
+                                        <span class="text-danger small">Vượt sức chứa – cần đổi phòng</span>
+                                    }
+                                    @if (laLeTan && b.TrangThai == "pending")
+                                    {
+                                        <a asp-action="Xep" asp-route-id="@b.BuoiId" class="btn btn-sm btn-outline-primary ms-2">Đổi phòng</a>
+                                    }
+                                </li>
+                            }
+                            </ul>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.LichTheoPhong.Count == 0)
+            {
+                <tr><td colspan="3" class="text-muted">Chưa có phòng đang dùng trong danh mục.</td></tr>
+            }
+            </tbody>
+        </table></div></div>
+    }
+    else
+    {
+    <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Buổi</th><th>Thời gian</th><th>Lớp / Kỹ năng</th><th>Sĩ số</th><th>Phòng hiện tại</th><th>Thao tác</th></tr></thead>
+        <tbody>
+        @foreach(var b in Model.BuoiOffline)
+        {
+            <tr><td>#@b.BuoiId <div class="text-muted small">@(AsBadge.For(b.TrangThai).Text)</div></td>
+                <td>@b.GioBatDau.ToString("HH:mm")–@b.GioKetThuc.ToString("HH:mm")</td>
+                <td>@b.MaLop <div class="text-muted small">@b.KyNang</div></td>
+                <td>@b.SiSoBuoi</td>
+                <td>
+                    @if(b.PhongHocId.HasValue){<span>@b.MaPhong (sức chứa @b.SucChuaPhong)</span>}
+                    else{<span class="text-warning">Chưa xếp</span>}
+                    @if(b.PhongNgungDung){<div class="text-danger">Phòng ngừng dùng</div>}
+                    @if(b.SucChuaPhong.HasValue && b.SiSoBuoi>b.SucChuaPhong.Value){<div class="text-danger">Sĩ số vượt sức chứa – cần xếp lại</div>}
+                </td>
+                <td>
+                    @if(laLeTan && b.TrangThai=="pending")
+                    {
+                        <a asp-action="Xep" asp-route-id="@b.BuoiId" class="btn btn-sm btn-outline-primary mb-1">Tìm / đổi phòng</a>
+                    }
+                    @if(laStaff && b.TrangThai=="pending" && b.CanXepLai && !b.PhongHocId.HasValue)
+                    {
+                        <form asp-action="ChuyenOnline" method="post" asp-antiforgery="false" class="mt-2" style="min-width:230px">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@b.BuoiId" />
+                            <input type="hidden" name="ngay" value="@Model.Ngay.ToString("yyyy-MM-dd")" />
+                            <label class="small">Lý do hết phòng (NVĐT)</label>
+                            <textarea class="form-control form-control-sm my-1" name="lyDo" maxlength="255" minlength="10" required rows="2"></textarea>
+                            <label class="small"><input type="checkbox" name="leTanDaRaSoat" value="true" required /> Lễ tân đã rà soát các phương án đổi phòng</label>
+                            <button class="btn btn-sm btn-outline-danger mt-1" type="submit" onclick="return confirm('Xác nhận không còn phòng phù hợp và chuyển riêng buổi này sang Online?')">Chuyển Online</button>
+                        </form>
+                    }
+                </td></tr>
+        }
+        @if(Model.BuoiOffline.Count==0){<tr><td colspan="6" class="text-muted">Không có buổi trực tiếp chưa hủy trong ngày.</td></tr>}
+        </tbody>
+    </table></div></div>
+    }
+    @if(laStaff){<div class="alert alert-warning mt-3">Chỉ NVĐT được chuyển sang trực tuyến khi Lễ tân báo hết phòng; nếu còn phòng phù hợp, máy chủ từ chối. Sau khi chuyển phải thông báo cho học viên qua kênh ngoài hệ thống.</div>}
+</div>

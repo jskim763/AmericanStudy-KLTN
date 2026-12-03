@@ -1,0 +1,55 @@
+@model AmericanStudy.Web.ViewModels.Uc9LichNgayVm
+@using System.Linq
+@{
+    ViewData["Title"]="In lịch phòng";
+}
+<style>
+    @@media print {
+        .no-print, header, footer, nav { display:none !important; }
+        body { color:#000; background:#fff; }
+        .table { font-size:12pt; }
+    }
+</style>
+<div class="container my-4" style="max-width:1040px">
+    <div class="no-print mb-3">
+        <a asp-action="LichNgay" asp-route-ngay="@Model.Ngay.ToString("yyyy-MM-dd")" class="btn btn-outline-secondary">← Lịch ngày</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">In / Lưu thành PDF</button>
+    </div>
+    <h2>American Study – Lịch phòng ngày @Model.Ngay.ToString("dd/MM/yyyy")</h2>
+    <p>Danh sách theo phòng đang dùng; buổi Offline đã xếp phòng được giữ để đối chiếu, kể cả buổi đã chốt. Phòng rỗng ghi Trống.</p>
+    <table class="table table-bordered align-middle">
+        <thead><tr><th>Phòng</th><th>Sức chứa</th><th>Lịch sử dụng trong ngày</th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.LichTheoPhong)
+            {
+                <tr>
+                    <td><strong>@p.MaPhong</strong><div>@p.TenPhong</div></td>
+                    <td>@p.SucChua</td>
+                    <td>
+                        @if (p.Buois.Count == 0)
+                        {
+                            <strong>Trống</strong>
+                        }
+                        else
+                        {
+                            <ul class="list-unstyled mb-0">
+                            @foreach (var b in p.Buois)
+                            {
+                                <li class="mb-2">
+                                    @b.GioBatDau.ToString("HH:mm")–@b.GioKetThuc.ToString("HH:mm")
+                                    · @b.MaLop · @b.KyNang · sĩ số @b.SiSoBuoi · @b.TrangThai
+                                </li>
+                            }
+                            </ul>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.LichTheoPhong.Count == 0)
+            {
+                <tr><td colspan="3">Chưa có phòng đang dùng.</td></tr>
+            }
+        </tbody>
+    </table>
+    <p class="small">Xuất PDF: chọn nút In / Lưu thành PDF, sau đó chọn máy in “Save as PDF” trong trình duyệt.</p>
+</div>

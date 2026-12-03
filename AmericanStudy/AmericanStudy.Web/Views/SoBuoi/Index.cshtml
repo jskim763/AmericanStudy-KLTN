@@ -1,0 +1,43 @@
+@model AmericanStudy.Web.ViewModels.Uc2SoBuoiIndexVm
+@{
+    ViewData["Title"] = "Quản lý số buổi";
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h1 class="h3">Hợp đồng và số buổi học</h1>
+        </div>
+        <a asp-controller="DanhMucDaoTao" asp-action="Index" class="btn btn-outline-secondary">Danh mục đào tạo</a>
+    </div>
+    <form asp-action="Index" method="get" class="row g-2 mb-3">
+        <div class="col-sm-8 col-lg-6">
+            <label class="form-label" for="tuKhoa">Tìm học viên theo mã, họ tên, số điện thoại</label>
+            <input name="tuKhoa" id="tuKhoa" value="@Model.TuKhoa" class="form-control" maxlength="100" />
+        </div>
+        <div class="col-sm-4 align-self-end"><button type="submit" class="btn btn-primary">Tìm kiếm</button></div>
+    </form>
+    <div class="card shadow-sm">
+        <div class="card-header fw-semibold">Danh sách học viên</div>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0 align-middle">
+                <thead><tr><th>Mã HV</th><th>Họ tên</th><th>Trạng thái</th><th>Số hợp đồng</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var hv in Model.HocViens)
+                {
+                    <tr>
+                        <td>@hv.MaHocVien</td><td>@hv.HoTen</td><td><span class="as-badge @(AsBadge.For(Convert.ToString(hv.TrangThai)).CssClass)">@(AsBadge.For(Convert.ToString(hv.TrangThai)).Text)</span></td>
+                        <td>@hv.SoHopDong</td>
+                        <td class="text-end">
+                            <a asp-action="ChiTiet" asp-route-id="@hv.Id" class="btn btn-sm btn-outline-primary">Hợp đồng / số dư</a>
+                        </td>
+                    </tr>
+                }
+                @if (Model.HocViens.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-muted p-3">Không có học viên phù hợp. Tạo hồ sơ học viên trước khi đăng ký hợp đồng.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

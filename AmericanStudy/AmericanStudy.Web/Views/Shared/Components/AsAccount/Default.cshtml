@@ -1,0 +1,12 @@
+@model AmericanStudy.Web.ViewComponents.AsAccountDisplayVm
+@if (Model.GreetingOnly)
+{
+    <strong>@Model.DisplayName</strong>
+}
+else
+{
+    <span class="as-account-identity">
+        <span class="as-account-name">@Model.DisplayName</span>
+        <small class="as-account-role">@Model.RoleName</small>
+    </span>
+}

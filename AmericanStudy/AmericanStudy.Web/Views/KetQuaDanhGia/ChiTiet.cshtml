@@ -1,0 +1,18 @@
+@model AmericanStudy.Web.ViewModels.Uc5BangDiemVm
+@{
+    ViewData["Title"] = "Phiếu điểm học viên";
+}
+<div class="container py-4" style="max-width:960px">
+    <a asp-action="Index" class="text-decoration-none">← Danh sách học viên</a>
+    <h2 class="text-primary mt-3">Phiếu điểm đánh giá</h2>
+    <p><strong>@Model.MaHocVien – @Model.HoTen</strong></p>
+    @if (TempData["Uc5Ok"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    <div class="mb-3">
+        <a class="btn btn-primary" asp-action="GhiCuoiKhoa" asp-route-hocVienId="@Model.HocVienId">+ Ghi kết quả cuối khóa</a>
+    </div>
+    <partial name="_Uc5BangDiem" model="Model" />
+    <p class="text-muted small">Điểm tổng do NVĐT ghi, không tính tự động từ thành phần. Dấu “—” biểu thị chưa nhập điểm thành phần đó.</p>
+</div>

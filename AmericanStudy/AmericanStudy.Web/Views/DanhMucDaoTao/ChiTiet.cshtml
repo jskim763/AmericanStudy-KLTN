@@ -1,0 +1,178 @@
+@model AmericanStudy.Web.ViewModels.Uc2ChiTietChuongTrinhVm
+@{
+    ViewData["Title"] = "" + Model.ChuongTrinh.TenChuongTrinh;
+    var ct = Model.ChuongTrinh;
+}
+<div class="container py-4">
+    <a asp-action="Index" class="text-decoration-none">← Danh mục chương trình</a>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 my-3">
+        <div>
+            <h1 class="h3 mb-1">@ct.TenChuongTrinh</h1>
+            <span class="text-muted">Mã: @ct.MaChuongTrinh</span>
+        </div>
+        <a asp-controller="BaiHoc" asp-action="Index" asp-route-chuongTrinhId="@ct.Id" class="btn btn-outline-primary">Danh mục bài học</a>
+    </div>
+    @if (TempData["Uc2ThongBao"] is string ok)
+    {
+        <div class="alert alert-success" role="status">@ok</div>
+    }
+    @if (TempData["Uc2Loi"] is string err)
+    {
+        <div class="alert alert-danger" role="alert">@err</div>
+    }
+    @if (Model.DaCoLop)
+    {
+        <div class="alert alert-warning">
+            Chương trình đã có lớp. Tạm khóa thêm/xóa kỹ năng và đổi trình độ cuối (đề xuất chưa chốt trong TL nghiệp vụ mục 11).
+            Sửa tên kỹ năng vẫn được phép.
+        </div>
+    }
+    <section class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold">Thông tin chương trình</div>
+        <div class="card-body">
+            <form asp-action="SuaChuongTrinh" method="post" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@ct.Id" />
+                <div class="col-md-4"><label class="form-label">Mã chương trình</label>
+                    <input name="MaChuongTrinh" class="form-control" maxlength="20" required value="@ct.MaChuongTrinh" /></div>
+                <div class="col-md-5"><label class="form-label">Tên chương trình</label>
+                    <input name="TenChuongTrinh" class="form-control" maxlength="100" required value="@ct.TenChuongTrinh" /></div>
+                <div class="col-md-3"><button class="btn btn-primary w-100">Lưu thông tin</button></div>
+            </form>
+        </div>
+    </section>
+    <section class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold">Kỹ năng (@Model.KyNangs.Count)</div>
+        <div class="card-body">
+            <p class="text-muted small">Kỹ năng dùng để xếp lịch và phân công GV; không đồng nhất với thành phần chấm điểm.</p>
+            @foreach (var k in Model.KyNangs)
+            {
+                <div class="border rounded p-3 mb-2">
+                    <div class="d-flex justify-content-between flex-wrap mb-2 gap-2">
+                        <strong>@k.MaKyNang</strong><span class="text-muted">Thứ tự @k.ThuTu</span>
+                    </div>
+                    <form asp-action="SuaTenKyNang" method="post" class="row g-2 align-items-end">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@k.Id" />
+                        <input type="hidden" name="ChuongTrinhId" value="@ct.Id" />
+                        <div class="col-md-9"><label class="form-label small">Tên hiển thị</label>
+                            <input class="form-control" name="TenKyNang" value="@k.TenKyNang" maxlength="100" required /></div>
+                        <div class="col-md-3"><button class="btn btn-outline-primary w-100">Sửa tên</button></div>
+                    </form>
+                    @if (!Model.DaCoLop && Model.KyNangs.Count > 1)
+                    {
+                        <form asp-action="XoaKyNang" method="post" class="mt-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@k.Id" />
+                            <input type="hidden" name="chuongTrinhId" value="@ct.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Chỉ xóa khi kỹ năng chưa được sử dụng. Tiếp tục?')">Xóa kỹ năng chưa dùng</button>
+                        </form>
+                    }
+                </div>
+            }
+            @if (!Model.DaCoLop)
+            {
+                <form asp-action="ThemKyNang" method="post" class="border-top pt-3 mt-3 row g-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ChuongTrinhId" value="@ct.Id" />
+                    <div class="col-md-3"><label class="form-label">Mã kỹ năng</label>
+                        <input name="MaKyNang" class="form-control" maxlength="20" required /></div>
+                    <div class="col-md-5"><label class="form-label">Tên kỹ năng</label>
+                        <input name="TenKyNang" class="form-control" maxlength="100" required /></div>
+                    <div class="col-md-2"><label class="form-label">Thứ tự</label>
+                        <input name="ThuTu" class="form-control" type="number" min="1" max="255" value="@(Model.KyNangs.Count + 1)" required /></div>
+                    <div class="col-md-2"><button class="btn btn-primary w-100">Thêm</button></div>
+                </form>
+            }
+        </div>
+    </section>
+    <section class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold">Trình độ (@Model.TrinhDos.Count)</div>
+        <div class="card-body">
+            <p class="text-muted small">Số buổi chuẩn tính riêng cho mỗi kỹ năng. Trình độ cuối không có danh mục bài học.</p>
+            @foreach (var t in Model.TrinhDos)
+            {
+                <div class="border rounded p-3 mb-2">
+                    <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                        <strong>@t.TenTrinhDo</strong>
+                        @if (t.LaTrinhDoCuoi)
+                        {
+                            <span class="badge bg-success">Trình độ cuối</span>
+                        }
+                    </div>
+                    <form asp-action="SuaTrinhDo" method="post" class="row g-2 align-items-end">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@t.Id" />
+                        <input type="hidden" name="ChuongTrinhId" value="@ct.Id" />
+                        <div class="col-md-6"><label class="form-label small">Tên trình độ</label>
+                            <input name="TenTrinhDo" class="form-control" maxlength="50" required value="@t.TenTrinhDo" /></div>
+                        <div class="col-md-2"><label class="form-label small">Thứ tự</label>
+                            <input name="ThuTu" type="number" class="form-control" min="1" max="255" required value="@t.ThuTu" /></div>
+                        <div class="col-md-2"><label class="form-label small">Buổi/kỹ năng</label>
+                            <input name="SoBuoiChuan" type="number" class="form-control" min="1" max="255" required value="@t.SoBuoiChuan" /></div>
+                        <div class="col-md-2"><button class="btn btn-outline-primary w-100">Lưu</button></div>
+                    </form>
+                    @if (!t.LaTrinhDoCuoi && !Model.DaCoLop)
+                    {
+                        <form asp-action="DatTrinhDoCuoi" method="post" class="mt-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@t.Id" />
+                            <input type="hidden" name="chuongTrinhId" value="@ct.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Đặt làm trình độ cuối</button>
+                        </form>
+                    }
+                </div>
+            }
+            <form asp-action="ThemTrinhDo" method="post" class="border-top pt-3 mt-3 row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ChuongTrinhId" value="@ct.Id" />
+                <div class="col-md-6"><label class="form-label">Tên trình độ mới</label>
+                    <input name="TenTrinhDo" class="form-control" maxlength="50" required /></div>
+                <div class="col-md-2"><label class="form-label">Thứ tự</label>
+                    <input name="ThuTu" type="number" class="form-control" min="1" max="255" required value="@(Model.TrinhDos.Count + 1)" /></div>
+                <div class="col-md-2"><label class="form-label">Buổi/kỹ năng</label>
+                    <input name="SoBuoiChuan" type="number" class="form-control" min="1" max="255" required value="15" /></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100">Thêm</button></div>
+            </form>
+        </div>
+    </section>
+    <section class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold">Thành phần đánh giá (@Model.ThanhPhans.Count)</div>
+        <div class="card-body">
+            <p class="text-muted small">Danh mục chấm điểm phục vụ đánh giá học viên. Mã/chương trình được giữ nguyên khi sửa; đổi chỗ thứ tự dùng giá trị tạm trong transaction.</p>
+            @foreach (var p in Model.ThanhPhans)
+            {
+                <div class="border rounded p-3 mb-2">
+                    <strong class="d-block mb-2">@p.MaThanhPhan</strong>
+                    <form asp-action="SuaThanhPhan" method="post" class="row g-2 align-items-end">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@p.Id" />
+                        <input type="hidden" name="ChuongTrinhId" value="@ct.Id" />
+                        <div class="col-md-8"><label class="form-label small">Tên thành phần</label>
+                            <input name="TenThanhPhan" class="form-control" maxlength="100" required value="@p.TenThanhPhan" /></div>
+                        <div class="col-md-2"><label class="form-label small">Thứ tự</label>
+                            <input name="ThuTu" type="number" class="form-control" min="1" max="255" required value="@p.ThuTu" /></div>
+                        <div class="col-md-2"><button class="btn btn-outline-primary w-100">Lưu / đổi chỗ</button></div>
+                    </form>
+                    <form asp-action="XoaThanhPhan" method="post" class="mt-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@p.Id" />
+                        <input type="hidden" name="chuongTrinhId" value="@ct.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Chỉ xóa nếu chưa có điểm thành phần. Tiếp tục?')">Xóa nếu chưa dùng</button>
+                    </form>
+                </div>
+            }
+            <form asp-action="ThemThanhPhan" method="post" class="border-top pt-3 mt-3 row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ChuongTrinhId" value="@ct.Id" />
+                <div class="col-md-3"><label class="form-label">Mã</label>
+                    <input name="MaThanhPhan" class="form-control" maxlength="20" required /></div>
+                <div class="col-md-5"><label class="form-label">Tên thành phần</label>
+                    <input name="TenThanhPhan" class="form-control" maxlength="100" required /></div>
+                <div class="col-md-2"><label class="form-label">Thứ tự</label>
+                    <input name="ThuTu" class="form-control" type="number" min="1" max="255" value="@(Model.ThanhPhans.Count + 1)" required /></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100">Thêm</button></div>
+            </form>
+        </div>
+    </section>
+</div>

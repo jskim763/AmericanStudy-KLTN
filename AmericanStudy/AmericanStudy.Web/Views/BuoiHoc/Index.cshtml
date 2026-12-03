@@ -1,0 +1,62 @@
+@model AmericanStudy.Web.ViewModels.Uc4DanhSachVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Lịch buổi học";
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <h1 class="h3 text-primary mb-1">Lịch buổi học và điểm danh</h1>
+        </div>
+    </div>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" asp-validation-summary="All"></div>
+    }
+    <form method="get" asp-action="Index" class="row g-2 align-items-end mb-4">
+        <div class="col-sm-4 col-md-3"><label for="tuNgay" class="form-label">Từ ngày</label><input id="tuNgay" name="tuNgay" type="date" value="@Model.TuNgay.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+        <div class="col-sm-4 col-md-3"><label for="denNgay" class="form-label">Đến ngày</label><input id="denNgay" name="denNgay" type="date" value="@Model.DenNgay.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+        <div class="col-sm-4 col-md-2"><button class="btn btn-primary w-100" type="submit">Lọc lịch</button></div>
+    </form>
+    <div class="card shadow-sm">
+        <div class="card-header fw-semibold">Danh sách buổi (@Model.BuoiHocs.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>ID</th><th>Ngày, giờ</th><th>Lớp</th><th>Trình độ / Kỹ năng</th><th>GV / TA thực tế</th><th>Bài / loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                @foreach (var b in Model.BuoiHocs)
+                {
+                    <tr>
+                        <td>@b.Id</td>
+                        <td class="text-nowrap">@b.Ngay.ToString("dd/MM/yyyy")<div class="small">@b.GioBatDau.ToString("HH:mm") – @b.GioKetThuc.ToString("HH:mm")</div></td>
+                        <td>@b.MaLop<div class="small text-muted">@b.ChuongTrinh</div></td>
+                        <td>@b.TrinhDo<div class="fw-semibold">@b.KyNang</div></td>
+                        <td>@b.TenGvThucTe<div class="small text-muted">@(b.TenTaThucTe == "Không có TA" ? "Không có trợ giảng" : "Trợ giảng: " + b.TenTaThucTe)</div></td>
+                        <td>@(b.BaiHoc ?? "Không có bài")<div class="small text-muted">@(b.LoaiBuoi == LoaiBuoiHoc.Regular ? "Theo lịch" : "Bổ sung")</div></td>
+                        <td>
+                            @if (b.TrangThai == TrangThaiBuoiHoc.Locked) { <span class="badge bg-success">Đã chốt</span> }
+                            else if (b.TrangThai == TrangThaiBuoiHoc.Cancelled) { <span class="badge bg-secondary">Đã hủy</span> }
+                            else { <span class="badge bg-warning text-dark">Chưa chốt</span> }
+                        </td>
+                        <td>
+                            <a asp-action="ChiTiet" asp-route-id="@b.Id" class="btn btn-outline-primary btn-sm">Xem buổi</a>
+                            @if (b.Quyen.DuocGhiNhan)
+                            {
+                                <a asp-action="DiemDanh" asp-route-id="@b.Id" class="btn btn-primary btn-sm mt-1">Ghi nhận buổi</a>
+                            }
+                            @if (b.Quyen.DuocNhapThay)
+                            {
+                                <a asp-action="NhapThay" asp-route-id="@b.Id" class="btn btn-warning btn-sm mt-1">Nhập thay</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (Model.BuoiHocs.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-muted">Không có buổi học phù hợp khoảng ngày hoặc quyền truy cập.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

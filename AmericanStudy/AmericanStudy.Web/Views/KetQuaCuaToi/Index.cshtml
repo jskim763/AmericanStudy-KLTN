@@ -1,0 +1,16 @@
+@model AmericanStudy.Web.ViewModels.Uc5BangDiemVm?
+@{
+    ViewData["Title"] = "Kết quả đánh giá của tôi";
+}
+<div class="container py-4" style="max-width:960px">
+    <h2 class="text-primary">Kết quả đánh giá của tôi</h2>
+    @if (Model == null)
+    {
+        <div class="alert alert-warning">Tài khoản chưa được liên kết với hồ sơ học viên. Liên hệ NVĐT để cập nhật.</div>
+    }
+    else
+    {
+        <p><strong>@Model.MaHocVien – @Model.HoTen</strong></p>
+        <partial name="_Uc5BangDiem" model="Model" />
+    }
+</div>

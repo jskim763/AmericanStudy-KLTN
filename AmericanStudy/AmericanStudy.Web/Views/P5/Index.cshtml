@@ -1,0 +1,88 @@
+@model AmericanStudy.Web.ViewModels.P5DanhSachVm
+@{
+    ViewData["Title"] = "Chuyển lớp và đóng lớp";
+}
+<div class="container my-4" style="max-width:1100px">
+    <h2 class="text-primary">Chuyển lớp và đóng lớp</h2>
+    @if (TempData["P5Ok"] is string ok) { <div class="alert alert-success">@ok</div> }
+    @if (TempData["P5Loi"] is string err) { <div class="alert alert-danger">@err</div> }
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a asp-controller="P1" asp-action="Index" class="btn btn-outline-primary btn-sm">Tiếp nhận / xếp lớp mới</a>
+        <a asp-controller="P3" asp-action="Index" class="btn btn-outline-primary btn-sm">Cảnh báo / đổi hợp đồng</a>
+        <a asp-controller="LopHoc" asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách lớp</a>
+        <a asp-controller="BuoiHoc" asp-action="Index" class="btn btn-outline-secondary btn-sm">Xếp học bù</a>
+    </div>
+    <form method="get" asp-action="Index" class="card card-body mb-3">
+        <label for="tuKhoa" class="form-label">Tìm học viên theo mã, họ tên hoặc số điện thoại</label>
+        <div class="d-flex flex-wrap gap-2 as-inline-search">
+            <input id="tuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control" style="max-width:520px" placeholder="VD: HVTEST003" />
+            <button type="submit" class="btn btn-primary">Tìm</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+        </div>
+    </form>
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">Danh sách học viên</div>
+        <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+                <thead><tr><th>Mã HV</th><th>Họ tên</th><th>Trạng thái</th><th>Hợp đồng mở</th><th>Giai đoạn lớp chính</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                @foreach (var hv in Model.HocViens)
+                {
+                    <tr>
+                        <td class="fw-semibold">@hv.MaHocVien</td>
+                        <td>@hv.HoTen</td>
+                        <td><span class="as-badge @(AsBadge.For(Convert.ToString(hv.TrangThai)).CssClass)">@(AsBadge.For(Convert.ToString(hv.TrangThai)).Text)</span></td>
+                        <td>@(hv.MaHopDong ?? "Chưa có")</td>
+                        <td>@(hv.MaLopChinh ?? "Chưa có lớp") @if (hv.NgayVao.HasValue) { <small class="d-block text-muted">Từ @hv.NgayVao.Value.ToString("dd/MM/yyyy")</small> }</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(hv.MaLopChinh))
+                            {
+                                <a asp-action="ChuyenLop" asp-route-hocVienId="@hv.Id" class="btn btn-outline-primary btn-sm">Chuyển / rời lớp</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="P1" asp-action="QuyTrinh" asp-route-hocVienId="@hv.Id" class="btn btn-outline-secondary btn-sm">Tiếp nhận / xếp lớp</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (Model.HocViens.Count == 0) { <tr><td colspan="6" class="text-center text-muted">Chưa có học viên phù hợp.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Đóng lớp theo mã (chủ động)</div>
+        <div class="card-body">
+            <form method="get" asp-action="TimLopDong" class="d-flex flex-wrap gap-2 align-items-end">
+                <div class="flex-grow-1" style="min-width:230px;max-width:520px">
+                    <label class="form-label" for="p5MaLopDong">Mã lớp cần đối chiếu đóng</label>
+                    <input id="p5MaLopDong" name="maLop" class="form-control"
+                           placeholder="VD: TEST-P5-DONG-LOP" maxlength="50" required />
+                </div>
+                <button type="submit" class="btn btn-outline-secondary">Tìm lớp / Đối chiếu</button>
+            </form>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Đề xuất đóng lớp — NVĐT xác nhận</div>
+        <div class="card-body">
+            @if (Model.LopDeXuatDong.Count == 0)
+            {
+                <p class="text-muted mb-0">Không có lớp đạt điều kiện đề xuất trong phạm vi hiển thị.</p>
+            }
+            else
+            {
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Mã lớp</th><th>Loại</th><th>Sĩ số hôm nay</th><th>Lý do đề xuất</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                    @foreach (var lop in Model.LopDeXuatDong)
+                    {
+                        <tr><td>@lop.MaLop</td><td>@(lop.LoaiLop == "group" ? "Nhóm" : lop.LoaiLop == "one_on_one" ? "Một kèm một" : lop.LoaiLop)</td><td>@lop.SiSoHienTai</td><td>@lop.LyDo</td><td><a asp-action="DongLop" asp-route-lopHocId="@lop.LopHocId" class="btn btn-outline-danger btn-sm">Đối chiếu / Đóng lớp</a></td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+    </div>
+</div>

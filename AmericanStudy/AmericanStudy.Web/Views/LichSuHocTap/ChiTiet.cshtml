@@ -1,0 +1,128 @@
+@model AmericanStudy.Web.ViewModels.Uc1LichSuHocTapVm
+@{
+    ViewData["Title"] = "Lịch sử học tập";
+}
+<div class="container py-4">
+    <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+        <div>
+            <h2 class="text-primary">Lịch sử học tập</h2>
+            <div class="text-muted">@Model.MaHocVien — @Model.HoTen</div>
+            <div class="small text-muted">Tra cứu xuyên lớp, trình độ và chương trình (chỉ đọc).</div>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="HocVien" asp-action="ChiTiet"
+           asp-route-id="@Model.HocVienId">Quay về hồ sơ</a>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">1. Giai đoạn tham gia lớp (@Model.GiaiDoanLop.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-striped table-sm mb-0">
+                <thead><tr><th>Lớp</th><th>Chương trình</th><th>Trình độ</th><th>Ngày vào</th><th>Ngày ra</th><th>Trạng thái lớp</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.GiaiDoanLop)
+                {
+                    <tr>
+                        <td>@item.MaLop</td><td>@item.ChuongTrinh</td><td>@item.TrinhDo</td>
+                        <td>@item.NgayVao.ToString("dd/MM/yyyy")</td>
+                        <td>@(item.NgayRa?.ToString("dd/MM/yyyy") ?? "Đang tham gia")</td>
+                        <td>@item.TrangThaiLop</td>
+                    </tr>
+                }
+                @if (Model.GiaiDoanLop.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted">Chưa có lịch sử thành viên lớp.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">2. Lượt tham dự buổi học (@Model.LuotHoc.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-striped table-sm mb-0">
+                <thead><tr><th>Ngày</th><th>Lớp</th><th>Trình độ / chương trình</th><th>Kỹ năng</th><th>Loại</th><th>Bài / mục tiêu</th><th>Kết quả</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.LuotHoc)
+                {
+                    string ketQua = item.DaHuyLuot ? "Lượt học bù đã hủy"
+                        : item.TrangThaiBuoi == "cancelled" ? "Buổi đã hủy"
+                        : item.TrangThaiBuoi != "locked" ? "Buổi chưa chốt"
+                        : item.CoMat == true ? "Có mặt (đã chốt)"
+                        : item.CoMat == false ? "Vắng mặt (đã chốt)"
+                        : "Chưa điểm danh";
+                    <tr>
+                        <td>@item.Ngay.ToString("dd/MM/yyyy")</td>
+                        <td>@item.MaLop</td>
+                        <td>@item.ChuongTrinh / @item.TrinhDo</td>
+                        <td>@item.KyNang</td>
+                        <td>@(item.LoaiLuot == "makeup" ? "Học bù" : "Chính")</td>
+                        <td>@(string.IsNullOrEmpty(item.BaiHoc) ? "—" : item.BaiHoc)</td>
+                        <td>@ketQua</td>
+                    </tr>
+                }
+                @if (Model.LuotHoc.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-muted">Chưa có lượt tham dự.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">3. Kết quả đánh giá (@Model.DanhGia.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-striped table-sm mb-0">
+                <thead><tr><th>Ngày</th><th>Loại</th><th>Chương trình / trình độ</th><th>Điểm tổng</th><th>Nhận xét</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.DanhGia)
+                {
+                    <tr>
+                        <td>@item.Ngay.ToString("dd/MM/yyyy")</td>
+                        <td>@(item.Loai == "entry" ? "Đầu vào" : item.Loai == "final" ? "Cuối khóa" : item.Loai)</td>
+                        <td>@item.ChuongTrinh / @item.TrinhDo</td>
+                        <td>@item.Diem / @item.DiemToiDa</td>
+                        <td>@(item.NhanXet ?? "—")</td>
+                    </tr>
+                }
+                @if (Model.DanhGia.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-muted">Chưa có kết quả đánh giá.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">4. Hợp đồng theo thời gian (@Model.HopDong.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-striped table-sm mb-0">
+                <thead><tr><th>Mã hợp đồng</th><th>Chương trình</th><th>Hình thức / loại</th><th>Bắt đầu</th><th>Kết thúc</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.HopDong)
+                {
+                    <tr>
+                        <td>@item.MaHopDong</td><td>@item.ChuongTrinh</td>
+                        <td>@item.HinhThuc / @item.LoaiLop</td>
+                        <td>@item.NgayBatDau.ToString("dd/MM/yyyy")</td>
+                        <td>@(item.NgayKetThuc?.ToString("dd/MM/yyyy") ?? "Chưa kết thúc")</td>
+                    </tr>
+                }
+                @if (Model.HopDong.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-muted">Chưa có lịch sử hợp đồng.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="alert alert-info small">
+        Màn hình này chỉ tra cứu dữ liệu đã lưu; không điều chỉnh lịch sử hoặc sổ cái.
+        Điểm thành phần chi tiết thuộc chức năng Phiếu điểm; số dư hợp đồng được theo dõi tại Hợp đồng & số buổi.
+        Các lượt đã hủy/chưa chốt không được coi là buổi Có mặt hợp lệ.
+    </div>
+    <a class="btn btn-outline-primary" asp-controller="SoBuoi" asp-action="ChiTiet"
+       asp-route-id="@Model.HocVienId">Xem sổ cái / số dư</a>
+</div>

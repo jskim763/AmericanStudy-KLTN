@@ -1,0 +1,106 @@
+@model AmericanStudy.Web.ViewModels.G4NhatKyThaoTacVm
+@using System.Globalization
+@{
+    ViewData["Title"] = "Nhật ký thao tác";
+}
+<div class="as-page-header">
+    <div class="as-page-head-copy">
+        <h1>Nhật ký thao tác</h1>
+        <p>Hiển thị nguyên thời điểm đã lưu; dữ liệu kiểm thử có thể dùng giờ nghiệp vụ mô phỏng.</p>
+    </div>
+</div>
+<div class="as-card as-filter-card mb-3">
+    <form asp-controller="NhatKyThaoTac" asp-action="Index" method="get" asp-antiforgery="false">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label" for="tuNgay">Từ ngày</label>
+                <input class="form-control" type="date" id="tuNgay" name="tuNgay" value="@Model.TuNgay" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="denNgay">Đến ngày</label>
+                <input class="form-control" type="date" id="denNgay" name="denNgay" value="@Model.DenNgay" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="nguoiThucHien">Người thực hiện</label>
+                <input class="form-control" type="text" id="nguoiThucHien" name="nguoiThucHien"
+                       maxlength="50" value="@Model.NguoiThucHien" placeholder="Tên đăng nhập bắt đầu bằng..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="hanhDong">Hành động</label>
+                <input class="form-control" type="text" id="hanhDong" name="hanhDong"
+                       maxlength="100" value="@Model.HanhDong" placeholder="Nội dung hành động..." />
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button class="btn btn-primary" type="submit">Lọc nhật ký</button>
+            <a class="btn btn-outline-secondary" asp-controller="NhatKyThaoTac" asp-action="Index">Xóa lọc</a>
+        </div>
+    </form>
+</div>
+@if (Model.Loi != null)
+{
+    <div class="alert alert-warning" role="alert">@Model.Loi</div>
+}
+else
+{
+    <div class="as-card as-card-body">
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+            <h2 class="as-card-title mb-0">Danh sách nhật ký (@Model.TongDong)</h2>
+            <span class="as-muted small">Chỉ đọc · 50 dòng/trang</span>
+        </div>
+        <div class="as-table-wrap">
+            <table class="as-table table-as">
+                <thead>
+                    <tr>
+                        <th scope="col">Thời điểm</th>
+                        <th scope="col">Người thực hiện</th>
+                        <th scope="col">Hành động</th>
+                        <th scope="col">Đối tượng</th>
+                        <th scope="col">Mã đối tượng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Dong.Count == 0)
+                    {
+                        <tr><td colspan="5" class="as-muted text-center">Không có nhật ký phù hợp.</td></tr>
+                    }
+                    @foreach (var dong in Model.Dong)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@dong.ThoiDiem.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture)</td>
+                            <td class="text-break">@dong.NguoiThucHien</td>
+                            <td class="text-break">@dong.HanhDong</td>
+                            <td class="text-break">@dong.DoiTuong</td>
+                            <td class="text-break">@dong.MaDoiTuong</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <nav class="d-flex align-items-center justify-content-end flex-wrap gap-2 mt-3" aria-label="Phân trang nhật ký">
+            @if (Model.Trang > 1)
+            {
+                <a class="btn btn-sm btn-outline-primary" asp-controller="NhatKyThaoTac" asp-action="Index"
+                   asp-route-tuNgay="@Model.TuNgay" asp-route-denNgay="@Model.DenNgay"
+                   asp-route-nguoiThucHien="@Model.NguoiThucHien" asp-route-hanhDong="@Model.HanhDong"
+                   asp-route-page="@(Model.Trang - 1)">Trang trước</a>
+            }
+            else
+            {
+                <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">Trang trước</span>
+            }
+            <span class="small">Trang @Model.Trang / @Model.TongTrang</span>
+            @if (Model.Trang < Model.TongTrang)
+            {
+                <a class="btn btn-sm btn-outline-primary" asp-controller="NhatKyThaoTac" asp-action="Index"
+                   asp-route-tuNgay="@Model.TuNgay" asp-route-denNgay="@Model.DenNgay"
+                   asp-route-nguoiThucHien="@Model.NguoiThucHien" asp-route-hanhDong="@Model.HanhDong"
+                   asp-route-page="@(Model.Trang + 1)">Trang sau</a>
+            }
+            else
+            {
+                <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">Trang sau</span>
+            }
+        </nav>
+    </div>
+}

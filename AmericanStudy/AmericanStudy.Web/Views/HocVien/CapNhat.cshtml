@@ -1,0 +1,467 @@
+
+@model AmericanStudy.Web.ViewModels.CapNhatHocVienViewModel
+
+@{
+    ViewData["Title"] = "Cập nhật hồ sơ học viên";
+
+    string tenTrangThai = Model.TrangThai switch
+    {
+        "studying" => "Đang học",
+        "paused" => "Tạm dừng",
+        "quit" => "Nghỉ hẳn",
+        _ => Model.TrangThai
+    };
+
+    string mauTrangThai = Model.TrangThai switch
+    {
+        "studying" => "bg-success",
+        "paused" => "bg-warning text-dark",
+        "quit" => "bg-secondary",
+        _ => "bg-light text-dark border"
+    };
+}
+
+<div class="container py-4 mb-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-xl-10">
+
+            <!-- ================================= -->
+            <!-- TIEU DE -->
+            <!-- ================================= -->
+
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap
+                        gap-3 mb-4">
+
+                <div>
+
+                    <h2 class="fw-bold text-primary mb-2">
+                        Cập nhật hồ sơ học viên
+                    </h2>
+
+                    <p class="text-muted mb-0">
+                        Chỉnh sửa thông tin cá nhân và
+                        liên hệ của học viên.
+                    </p>
+
+                </div>
+
+                <a asp-controller="HocVien"
+                   asp-action="ChiTiet"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-outline-secondary">
+
+                    Quay về chi tiết
+
+                </a>
+
+            </div>
+
+            <!-- ================================= -->
+            <!-- THONG TIN CHI DOC -->
+            <!-- ================================= -->
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-white py-3">
+
+                    <h5 class="fw-semibold mb-0">
+                        Thông tin hồ sơ hiện tại
+                    </h5>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Mã học viên
+                            </p>
+
+                            <p class="fw-semibold mb-0">
+                                @Model.MaHocVien
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Trạng thái
+                            </p>
+
+                            <span class="badge @mauTrangThai">
+                                @tenTrangThai
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Trình độ hiện tại
+                            </p>
+
+                            <p class="fw-semibold mb-0">
+
+                                @(string.IsNullOrWhiteSpace(Model.TenTrinhDo)
+                                    ? "Chưa xác định"
+                                    : Model.TenChuongTrinh + " · " + Model.TenTrinhDo)
+
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Nhân viên đào tạo phụ trách
+                            </p>
+
+                            <p class="fw-semibold mb-0">
+
+                                @(string.IsNullOrWhiteSpace(
+                                    Model.NguoiPhuTrach)
+                                    ? "Chưa xác định"
+                                    : Model.NguoiPhuTrach)
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="alert alert-info mt-4 mb-0">
+
+                        <strong>Lưu ý:</strong>
+
+                        Trình độ được ghi khi tiếp nhận, đổi hợp đồng hoặc lên trình độ.
+                        Mã học viên, trạng thái và người phụ trách không được
+                        chỉnh sửa tại màn hình này.
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ================================= -->
+            <!-- FORM CAP NHAT -->
+            <!-- ================================= -->
+
+            <form asp-controller="HocVien"
+                  asp-action="CapNhat"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  asp-antiforgery="true">
+
+                <!-- GIU ID HO SO -->
+                <input asp-for="Id" type="hidden" />
+
+                <!-- LOI CHUNG -->
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <!-- ================================= -->
+                <!-- 1. THONG TIN CA NHAN -->
+                <!-- ================================= -->
+
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <h5 class="fw-semibold mb-0">
+                            1. Thông tin cá nhân
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="row g-3">
+
+                            <!-- HO TEN -->
+                            <div class="col-md-6">
+
+                                <label asp-for="HoTen"
+                                       class="form-label fw-semibold">
+
+                                    Họ tên học viên
+
+                                    <span class="text-danger">
+                                        *
+                                    </span>
+
+                                </label>
+
+                                <input asp-for="HoTen"
+                                       class="form-control"
+                                       maxlength="100"
+                                       autocomplete="name" />
+
+                                <span asp-validation-for="HoTen"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- SO DIEN THOAI -->
+                            <div class="col-md-6">
+
+                                <label asp-for="SoDienThoai"
+                                       class="form-label fw-semibold">
+
+                                    Số điện thoại
+
+                                    <span class="text-danger">
+                                        *
+                                    </span>
+
+                                </label>
+
+                                <input asp-for="SoDienThoai"
+                                       type="tel"
+                                       class="form-control"
+                                       maxlength="15"
+                                       autocomplete="tel" />
+
+                                <span asp-validation-for="SoDienThoai"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- EMAIL -->
+                            <div class="col-md-6">
+
+                                <label asp-for="Email"
+                                       class="form-label fw-semibold">
+
+                                    Email
+
+                                    <span class="text-danger">
+                                        *
+                                    </span>
+
+                                </label>
+
+                                <input asp-for="Email"
+                                       type="email"
+                                       class="form-control"
+                                       maxlength="100"
+                                       autocomplete="email" />
+
+                                <span asp-validation-for="Email"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- NGAY SINH -->
+                            <div class="col-md-6">
+
+                                <label asp-for="NgaySinh"
+                                       class="form-label fw-semibold">
+
+                                    Ngày sinh
+
+                                </label>
+
+                                <input asp-for="NgaySinh"
+                                       type="date"
+                                       class="form-control" />
+
+                                <span asp-validation-for="NgaySinh"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- GIOI TINH -->
+                            <div class="col-md-6">
+
+                                <label asp-for="GioiTinh"
+                                       class="form-label fw-semibold">
+
+                                    Giới tính
+
+                                </label>
+
+                                <select asp-for="GioiTinh"
+                                        class="form-select">
+
+                                    <option value="">
+                                        -- Chọn giới tính --
+                                    </option>
+
+                                    <option value="male">
+                                        Nam
+                                    </option>
+
+                                    <option value="female">
+                                        Nữ
+                                    </option>
+
+                                </select>
+
+                                <span asp-validation-for="GioiTinh"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- ================================= -->
+                <!-- 2. THONG TIN PHU HUYNH -->
+                <!-- ================================= -->
+
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <h5 class="fw-semibold mb-0">
+                            2. Thông tin phụ huynh
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <p class="text-muted small">
+                            Thông tin không bắt buộc.
+                            Có thể bổ sung hoặc thay đổi
+                            khi cần thiết.
+                        </p>
+
+                        <div class="row g-3">
+
+                            <!-- HO TEN PHU HUYNH -->
+                            <div class="col-md-6">
+
+                                <label asp-for="HoTenPhuHuynh"
+                                       class="form-label fw-semibold">
+
+                                    Họ tên phụ huynh
+
+                                </label>
+
+                                <input asp-for="HoTenPhuHuynh"
+                                       class="form-control"
+                                       placeholder="Nhập họ tên phụ huynh"
+                                       maxlength="100" />
+
+                                <span asp-validation-for="HoTenPhuHuynh"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- SDT PHU HUYNH -->
+                            <div class="col-md-6">
+
+                                <label asp-for="SdtPhuHuynh"
+                                       class="form-label fw-semibold">
+
+                                    Số điện thoại phụ huynh
+
+                                </label>
+
+                                <input asp-for="SdtPhuHuynh"
+                                       type="tel"
+                                       class="form-control"
+                                       placeholder="Nhập số điện thoại"
+                                       maxlength="15" />
+
+                                <span asp-validation-for="SdtPhuHuynh"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- ================================= -->
+                <!-- THONG TIN LUU VA NHAT KY -->
+                <!-- ================================= -->
+
+                <div class="alert alert-light border">
+
+                    <strong>
+                        Ghi nhận thay đổi
+                    </strong>
+
+                    <p class="mb-0 mt-2 small text-muted">
+
+                        Khi lưu thành công, hệ thống
+                        cập nhật hồ sơ học viên và ghi
+                        nhật ký thao tác.
+
+                        Trạng thái học viên, trình độ,
+                        người phụ trách, hợp đồng và
+                        thông tin lớp học được giữ nguyên.
+
+                    </p>
+
+                </div>
+
+                <!-- ================================= -->
+                <!-- NUT THAO TAC -->
+                <!-- ================================= -->
+
+                <div class="d-flex justify-content-end
+                            flex-wrap gap-2 mt-4">
+
+                    <a asp-controller="HocVien"
+                       asp-action="ChiTiet"
+                       asp-route-id="@Model.Id"
+                       class="btn btn-outline-secondary">
+
+                        Hủy
+
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        Lưu thay đổi
+
+                    </button>
+
+                </div>
+
+                <p class="text-muted small mt-3">
+
+                    <span class="text-danger">*</span>
+
+                    Trường bắt buộc nhập.
+
+                </p>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+}

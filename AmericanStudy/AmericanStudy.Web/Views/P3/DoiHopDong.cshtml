@@ -1,0 +1,207 @@
+@model AmericanStudy.Web.ViewModels.P3DoiHopDongVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Đổi hợp đồng";
+    var chuongTrinhs = (List<ChuongTrinh>)ViewBag.ChuongTrinhs;
+    var trinhDos = (List<TrinhDo>)ViewBag.TrinhDos;
+    var hinhThucs = (List<HinhThucLoaiLop>)ViewBag.HinhThucLoaiLops;
+    bool timeTest = (bool)ViewBag.TimeTestOn;
+}
+<div class="container py-4 mb-5" style="max-width:1050px">
+    <a asp-action="Index" class="text-decoration-none">← Danh sách đổi hợp đồng</a>
+    <h2 class="text-primary mt-3">Đổi hợp đồng</h2>
+    <p><strong>@Model.MaHocVien – @Model.HoTen</strong> · @(AsBadge.For(Convert.ToString(Model.TrangThai)).Text)</p>
+    @if (timeTest)
+    {
+        <div class="alert alert-danger" role="alert"><strong>Time Test đang bật.</strong> Chức năng đổi hợp đồng dùng ngày thật và bị vô hiệu trong giờ giả. Hãy tắt hai biến môi trường thử rồi khởi động lại website.</div>
+    }
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Hợp đồng đang mở và số dư đối chiếu</div>
+        <div class="card-body">
+            <p class="mb-2"><strong>@Model.MaHopDongCu</strong> — @Model.TenChuongTrinhCu · @(AsBadge.For(Model.TenHinhThucCu).Text) · Trình độ: @Model.TenTrinhDoCu</p>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted">Tổng sổ cái</div><strong class="fs-4">@Model.TongSoCaiCu</strong></div></div>
+                <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted">Đã học</div><strong class="fs-4">@Model.DaHocCu</strong></div></div>
+                <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted">Số dư cũ</div><strong class="fs-4">@Model.SoDuCuHienThi</strong></div></div>
+            </div>
+            <div>Ngày đổi dự kiến: <strong>@Model.NgayDoiDuKien.ToString("dd/MM/yyyy")</strong> (giờ thật Việt Nam)</div>
+            @if (Model.MaLopHienTai != null)
+            {
+                <div class="mt-2">Lớp chính đang mở: <strong>@Model.MaLopHienTai</strong> — vào ngày @(Model.NgayVaoLopHienTai?.ToString("dd/MM/yyyy") ?? "").</div>
+                <div class="small text-danger">Khi đổi hợp đồng, lớp cũ sẽ được kết thúc từ ngày đổi; xếp lại qua chức năng Tiếp nhận hoặc Chuyển lớp. Nếu ngày vào lớp đang ở tương lai hoặc chính hôm nay, hệ thống sẽ chặn để không vi phạm lịch sử.</div>
+            }
+        </div>
+    </div>
+    <p class="small text-danger fw-semibold mb-3">Đổi hợp đồng tạo hợp đồng mới; ngày đổi là ngày xác nhận thực tế, hợp đồng cũ kết thúc trước ngày đó.</p>
+    <form method="post" asp-action="DoiHopDong" id="p3Form">
+        @Html.AntiForgeryToken()
+        <input asp-for="HocVienId" type="hidden" />
+        <input asp-for="HopDongCuId" type="hidden" />
+        <input asp-for="SoDuCuXacNhan" type="hidden" />
+        <input asp-for="ChuKyDoiChieu" type="hidden" />
+        <input asp-for="NgayDoiXacNhan" type="hidden" />
+        <div asp-validation-summary="All" class="text-danger mb-2"></div>
+        @if (Model.SoDuCuXacNhan != Model.SoDuCuHienThi)
+        {
+            <div class="alert alert-warning">Số dư vừa thay đổi từ @Model.SoDuCuXacNhan thành @Model.SoDuCuHienThi. Hãy <a asp-action="DoiHopDong" asp-route-hocVienId="@Model.HocVienId">tải lại form</a> rồi đối chiếu số quy đổi trước khi xác nhận.</div>
+        }
+        <section class="card mb-3">
+            <div class="card-header fw-semibold">1. Hợp đồng mới (một lần ghi)</div>
+            <div class="card-body row g-3">
+                <div class="col-md-6">
+                    <label asp-for="MaHopDongMoi" class="form-label">Mã hợp đồng mới do Sale cấp *</label>
+                    <input asp-for="MaHopDongMoi" class="form-control" maxlength="30" autocomplete="off" />
+                    <span asp-validation-for="MaHopDongMoi" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Ngày đổi (tự xác định)</label>
+                    <input class="form-control" readonly value="@Model.NgayDoiDuKien.ToString("dd/MM/yyyy")" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ChuongTrinhMoiId" class="form-label">Chương trình mới *</label>
+                    <select asp-for="ChuongTrinhMoiId" id="p3ChuongTrinh" class="form-select" data-old="@Model.ChuongTrinhCuId">
+                        <option value="0">-- Chọn chương trình --</option>
+                        @foreach (var x in chuongTrinhs)
+                        {
+                            <option value="@x.Id">@x.MaChuongTrinh – @x.TenChuongTrinh</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ChuongTrinhMoiId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="HinhThucLoaiLopMoiId" class="form-label">Hình thức và loại lớp mới *</label>
+                    <select asp-for="HinhThucLoaiLopMoiId" class="form-select">
+                        <option value="0">-- Chọn hình thức và loại lớp --</option>
+                        @foreach (var x in hinhThucs)
+                        {
+                            <option value="@x.Id">@(AsBadge.For(x.HinhThuc).Text) – @(x.Loai == "one_on_one" ? "Một kèm một" : "Nhóm")</option>
+                        }
+                    </select>
+                    <span asp-validation-for="HinhThucLoaiLopMoiId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SoBuoiDangKy" class="form-label">Số buổi đăng ký hợp đồng mới *</label>
+                    <input asp-for="SoBuoiDangKy" type="number" min="1" max="32767" class="form-control" />
+                    <span asp-validation-for="SoBuoiDangKy" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SoBuoiQuyDoi" class="form-label">Số buổi quy đổi từ số dư cũ *</label>
+                    <input asp-for="SoBuoiQuyDoi" type="number" min="-32768" max="32767" class="form-control" />
+                    <div class="form-text">Số dư cũ khác 0 phải nhập số quy đổi khác 0, cùng dấu. NVĐT tính ngoài hệ thống. Nếu số dư cũ bằng 0, nhập 0.</div>
+                </div>
+                <div class="col-12">
+                    <label asp-for="CanCuQuyDoi" class="form-label">Căn cứ / tỷ lệ quy đổi (bắt buộc khi có số dư cũ)</label>
+                    <textarea asp-for="CanCuQuyDoi" class="form-control" rows="2" maxlength="500" placeholder="Ví dụ: 4 buổi nhóm quy đổi thành 2 buổi 1-1 theo xác nhận ngoài hệ thống"></textarea>
+                </div>
+                <div class="col-12">
+                    <label asp-for="GhiChu" class="form-label">Ghi chú hợp đồng mới</label>
+                    <textarea asp-for="GhiChu" class="form-control" rows="2" maxlength="500"></textarea>
+                </div>
+            </div>
+        </section>
+        <section class="card mb-3" id="p3DoiChuongTrinh">
+            <div class="card-header fw-semibold">2. Chỉ khi đổi chương trình: trình độ bắt đầu và đánh giá đầu vào (tùy chọn)</div>
+            <div class="card-body">
+                <p class="small text-muted">Chỉ đổi hình thức/loại lớp thì trình độ được giữ nguyên. Khi đổi chương trình, trình độ mới là bắt buộc; điểm tổng và điểm thành phần không bắt buộc.</p>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="TrinhDoBatDauMoiId" class="form-label">Trình độ bắt đầu ở chương trình mới *</label>
+                        <select asp-for="TrinhDoBatDauMoiId" id="p3TrinhDo" class="form-select">
+                            <option value="">-- Chọn trình độ đúng chương trình mới --</option>
+                            @foreach (var x in trinhDos)
+                            {
+                                <option value="@x.Id" data-chuongtrinh="@x.ChuongTrinhId">@x.TenTrinhDo (thứ tự @x.ThuTu)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DiemTong" class="form-label">Điểm tổng</label>
+                        <input asp-for="DiemTong" type="number" step="0.01" min="0" max="9999.99" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DiemToiDa" class="form-label">Điểm tối đa</label>
+                        <input asp-for="DiemToiDa" type="number" step="0.01" min="0.01" max="9999.99" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="NhanXetDauVao" class="form-label">Nhận xét đánh giá đầu vào</label>
+                        <input asp-for="NhanXetDauVao" class="form-control" maxlength="500" />
+                    </div>
+                </div>
+                @if (Model.ThanhPhan.Count > 0)
+                {
+                    <div class="mt-3">
+                        <strong>Điểm thành phần (tùy chọn)</strong>
+                        @for (int i = 0; i < Model.ThanhPhan.Count; i++)
+                        {
+                            <div class="p3-tp row g-2 align-items-end mb-2" data-chuongtrinh="@Model.ThanhPhan[i].ChuongTrinhId">
+                                <input asp-for="ThanhPhan[i].ThanhPhanDanhGiaId" type="hidden" />
+                                <input asp-for="ThanhPhan[i].ChuongTrinhId" type="hidden" />
+                                <input asp-for="ThanhPhan[i].TenThanhPhan" type="hidden" />
+                                <input asp-for="ThanhPhan[i].ThuTu" type="hidden" />
+                                <div class="col-md-4 fw-semibold">@Model.ThanhPhan[i].TenThanhPhan</div>
+                                <div class="col-md-4">
+                                    <label asp-for="ThanhPhan[i].Diem" class="form-label small">Điểm đạt</label>
+                                    <input asp-for="ThanhPhan[i].Diem" type="number" step="0.01" min="0" max="9999.99" class="form-control" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="ThanhPhan[i].DiemToiDa" class="form-label small">Điểm tối đa</label>
+                                    <input asp-for="ThanhPhan[i].DiemToiDa" type="number" step="0.01" min="0.01" max="9999.99" class="form-control" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+        <div class="card card-body mb-3">
+            <div class="form-check">
+                <input asp-for="XacNhan" class="form-check-input" type="checkbox" required />
+                <label asp-for="XacNhan" class="form-check-label">Tôi đã xác nhận với học viên/Sale: ngày đổi là hôm nay, đã đối chiếu số dư cũ, số buổi đăng ký và căn cứ quy đổi; hiểu rằng hợp đồng mới sẽ kết thúc giai đoạn lớp cũ và cần xếp lớp lại.</label>
+                <span asp-validation-for="XacNhan" class="text-danger d-block"></span>
+            </div>
+        </div>
+        <div class="d-flex justify-content-end gap-2 flex-wrap">
+            <a asp-controller="SoBuoi" asp-action="ChiTiet" asp-route-id="@Model.HocVienId" class="btn btn-outline-secondary">Hủy</a>
+            @if (timeTest || Model.SoDuCuXacNhan != Model.SoDuCuHienThi)
+            {
+                <button type="submit" class="btn btn-primary" disabled>Xác nhận đổi hợp đồng một lần</button>
+            }
+            else
+            {
+                <button type="submit" class="btn btn-primary">Xác nhận đổi hợp đồng một lần</button>
+            }
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const ct = document.getElementById('p3ChuongTrinh');
+            const tr = document.getElementById('p3TrinhDo');
+            const section = document.getElementById('p3DoiChuongTrinh');
+            const oldId = ct.dataset.old;
+            function sync(reset) {
+                const selected = ct.value;
+                const changed = selected !== oldId;
+                section.hidden = !changed;
+                for (const o of tr.options) {
+                    if (!o.value) continue;
+                    const ok = o.dataset.chuongtrinh === selected;
+                    o.hidden = !ok;
+                    o.disabled = !ok;
+                }
+                if (reset || (tr.selectedOptions[0] && tr.selectedOptions[0].disabled)) tr.value = '';
+                const fields = section.querySelectorAll('input:not([type=hidden]), select');
+                for (const input of fields) input.disabled = !changed;
+                for (const row of section.querySelectorAll('.p3-tp')) {
+                    const show = changed && row.dataset.chuongtrinh === selected;
+                    row.hidden = !show;
+                    for (const input of row.querySelectorAll('input[type=number]')) input.disabled = !show;
+                }
+            }
+            ct.addEventListener('change', () => sync(true));
+            sync(false);
+        })();
+    </script>
+}

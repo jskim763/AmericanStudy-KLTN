@@ -1,0 +1,107 @@
+@model AmericanStudy.Web.ViewModels.Uc5GhiCuoiKhoaVm
+@{
+    ViewData["Title"] = "Ghi đánh giá cuối khóa";
+}
+<div class="container py-4 mb-5" style="max-width:1000px">
+    <a asp-action="ChiTiet" asp-route-hocVienId="@Model.HocVienId" class="text-decoration-none">← Phiếu điểm học viên</a>
+    <h2 class="text-primary mt-3">Ghi kết quả đánh giá cuối khóa</h2>
+    <p><strong>@Model.MaHocVien – @Model.HoTen</strong></p>
+    <p class="small text-muted">Điểm tổng do NVĐT nhập, không tự tính từ điểm thành phần; ghi phiếu không tự xác nhận lên trình độ.</p>
+    @if (Model.TrinhDos.Count == 0)
+    {
+        <div class="alert alert-warning">Học viên chưa có trình độ thuộc chương trình đã đăng ký hoặc chưa có lịch sử học phù hợp. Hãy xác định trình độ qua Tiếp nhận trước.</div>
+        <a class="btn btn-outline-primary" asp-controller="P1" asp-action="QuyTrinh" asp-route-hocVienId="@Model.HocVienId">Đi tới Tiếp nhận</a>
+    }
+    else
+    {
+        <form method="post" asp-action="GhiCuoiKhoa">
+            @Html.AntiForgeryToken()
+            <input asp-for="HocVienId" type="hidden" />
+            <div asp-validation-summary="All" class="text-danger mb-2"></div>
+            <section class="card mb-3">
+                <div class="card-header fw-semibold">Đánh giá cuối khóa</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-7">
+                        <label asp-for="TrinhDoId" class="form-label">Trình độ được đánh giá *</label>
+                        <select asp-for="TrinhDoId" id="uc5TrinhDo" class="form-select">
+                            @foreach (var td in Model.TrinhDos)
+                            {
+                                <option value="@td.Id" data-chuongtrinh="@td.ChuongTrinhId">@td.TenHienThi</option>
+                            }
+                        </select>
+                        <span asp-validation-for="TrinhDoId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="NgayDanhGia" class="form-label">Ngày đánh giá *</label>
+                        <input asp-for="NgayDanhGia" type="date" class="form-control" />
+                        <span asp-validation-for="NgayDanhGia" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Diem" class="form-label">Điểm tổng *</label>
+                        <input asp-for="Diem" type="number" step="0.01" min="0" max="9999.99" class="form-control" />
+                        <span asp-validation-for="Diem" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DiemToiDa" class="form-label">Điểm tối đa *</label>
+                        <input asp-for="DiemToiDa" type="number" step="0.01" min="0.01" max="9999.99" class="form-control" />
+                        <span asp-validation-for="DiemToiDa" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="NhanXet" class="form-label">Nhận xét (tùy chọn)</label>
+                        <input asp-for="NhanXet" class="form-control" maxlength="500" />
+                        <span asp-validation-for="NhanXet" class="text-danger"></span>
+                    </div>
+                </div>
+            </section>
+            @if (Model.ThanhPhan.Count > 0)
+            {
+                <section class="card mb-3">
+                    <div class="card-header fw-semibold">Điểm thành phần (tùy chọn)</div>
+                    <div class="card-body">
+                        <p class="text-muted small">Có thể để trống cả hai điểm; nếu nhập, vui lòng nhập đủ điểm đạt và điểm tối đa.</p>
+                        <div class="uc5-tp-header row g-2 mb-2 d-none d-md-flex" aria-hidden="true">
+                            <div class="col-md-4">Kỹ năng</div>
+                            <div class="col-md-4">Điểm đạt</div>
+                            <div class="col-md-4">Điểm tối đa</div>
+                        </div>
+                        @for (int i = 0; i < Model.ThanhPhan.Count; i++)
+                        {
+                            <div class="uc5-tp row g-2 align-items-center mb-2" data-chuongtrinh="@Model.ThanhPhan[i].ChuongTrinhId">
+                                <input asp-for="ThanhPhan[i].ThanhPhanDanhGiaId" type="hidden" />
+                                <div class="col-md-4 fw-medium">@Model.ThanhPhan[i].TenThanhPhan</div>
+                                <div class="col-md-4"><label asp-for="ThanhPhan[i].Diem" class="form-label small d-md-none">Điểm đạt</label>
+                                    <input asp-for="ThanhPhan[i].Diem" type="number" step="0.01" min="0" max="9999.99" class="form-control" />
+                                </div>
+                                <div class="col-md-4"><label asp-for="ThanhPhan[i].DiemToiDa" class="form-label small d-md-none">Điểm tối đa</label>
+                                    <input asp-for="ThanhPhan[i].DiemToiDa" type="number" step="0.01" min="0.01" max="9999.99" class="form-control" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+                <a class="btn btn-outline-secondary" asp-action="ChiTiet" asp-route-hocVienId="@Model.HocVienId">Hủy</a>
+                <button type="submit" class="btn btn-primary">Xác nhận ghi điểm cuối khóa</button>
+            </div>
+        </form>
+    }
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const td = document.getElementById('uc5TrinhDo');
+            if (!td) return;
+            const refresh = () => {
+                const chuongTrinh = td.selectedOptions[0]?.dataset.chuongtrinh;
+                document.querySelectorAll('.uc5-tp').forEach(row => {
+                    row.hidden = row.dataset.chuongtrinh !== chuongTrinh;
+                    if (row.hidden) row.querySelectorAll('input[type="number"]').forEach(input => input.value = '');
+                });
+            };
+            td.addEventListener('change', refresh);
+            refresh();
+        })();
+    </script>
+}

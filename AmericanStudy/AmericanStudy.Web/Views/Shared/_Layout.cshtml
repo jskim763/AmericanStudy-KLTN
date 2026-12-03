@@ -1,0 +1,134 @@
+@using System
+@using System.Linq
+@using AmericanStudy.Web.Ui
+@inject AmericanStudy.Web.Services.TrainingTestClock TrainingTestClock
+@{
+    bool daDangNhap = User.Identity?.IsAuthenticated == true;
+    var menu = AsMenu.For(User);
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - American Study</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(daDangNhap ? "as-shell" : "as-guest")">
+    <partial name="_AsIcons" />
+    <div class="as-layout">
+        @if (daDangNhap)
+        {
+            <aside id="as-sidebar" class="as-sidebar" aria-label="Menu điều hướng">
+                <a class="as-brand" asp-controller="Home" asp-action="Index" title="American Study – Trang chủ">
+                    <img class="as-brand-logo" src="~/images/american-study-logo.png"
+                         asp-append-version="true" alt="American Study" />
+                    <span class="as-brand-compact" aria-hidden="true">AS</span>
+                </a>
+                <nav class="as-navigation" aria-label="Chức năng">
+                    @foreach (var item in menu.Where(x => x.Group == ""))
+                    {
+                        bool active = string.Equals(item.Controller, controller, StringComparison.OrdinalIgnoreCase);
+                        <a class="as-nav-link @(active ? "as-active" : "")"
+                           asp-controller="@item.Controller" asp-action="@item.Action"
+                           aria-current="@(active ? "page" : null)" title="@item.Label">
+                            <svg class="as-icon" aria-hidden="true"><use href="@("#as-icon-" + item.Icon)"></use></svg>
+                            <span class="as-nav-label">@item.Label</span>
+                        </a>
+                    }
+                    @foreach (var section in menu.Where(x => x.Group != "").GroupBy(x => x.Group))
+                    {
+                        bool sectionActive = section.Any(x => string.Equals(x.Controller, controller, StringComparison.OrdinalIgnoreCase));
+                        <details class="as-nav-group" open="@sectionActive">
+                            <summary class="as-nav-group-title" title="@(section.Key)">
+                                <svg class="as-icon" aria-hidden="true"><use href="@("#as-icon-" + section.First().Icon)"></use></svg>
+                                <span class="as-nav-label">@(section.Key)</span>
+                                <svg class="as-icon as-nav-chevron" aria-hidden="true"><use href="#as-icon-chevron-down"></use></svg>
+                            </summary>
+                            <div class="as-nav-submenu">
+                                @foreach (var item in section)
+                                {
+                                    bool active = string.Equals(item.Controller, controller, StringComparison.OrdinalIgnoreCase) &&
+                                        (string.Equals(item.Action, action, StringComparison.OrdinalIgnoreCase) ||
+                                         !section.Any(x => x != item && string.Equals(x.Controller, controller, StringComparison.OrdinalIgnoreCase)));
+                                    <a class="as-nav-link as-nav-child @(active ? "as-active" : "")"
+                                       asp-controller="@item.Controller" asp-action="@item.Action"
+                                       aria-current="@(active ? "page" : null)" title="@item.Label">
+                                        <svg class="as-icon" aria-hidden="true"><use href="@("#as-icon-" + item.Icon)"></use></svg>
+                                        <span class="as-nav-label">@item.Label</span>
+                                    </a>
+                                }
+                            </div>
+                        </details>
+                    }
+                </nav>
+            </aside>
+            <button type="button" id="as-sidebar-backdrop" class="as-sidebar-backdrop"
+                    aria-label="Đóng menu điều hướng"></button>
+        }
+        <div class="as-page">
+            <header class="as-topbar">
+                @if (daDangNhap)
+                {
+                    <button id="as-sidebar-toggle" type="button" class="as-icon-button"
+                            aria-controls="as-sidebar" aria-expanded="true" aria-label="Thu gọn hoặc mở menu"
+                            title="Thu gọn hoặc mở menu">
+                        <svg class="as-icon" aria-hidden="true"><use href="#as-icon-menu"></use></svg>
+                    </button>
+                    @if (TrainingTestClock.IsEnabled)
+                    {
+                        <span class="as-sim-clock" title="Thời gian nghiệp vụ tại thời điểm tải trang">
+                            <svg class="as-icon" aria-hidden="true"><use href="#as-icon-clock"></use></svg>
+                            Mô phỏng · @TrainingTestClock.BusinessNowVn.ToString("dd/MM/yyyy HH:mm")
+                        </span>
+                    }
+                    <div class="as-topbar-spacer"></div>
+                    <div class="dropdown as-account-dropdown">
+                        <button class="as-account-toggle" type="button" data-bs-toggle="dropdown"
+                                aria-expanded="false" aria-label="Tài khoản và đăng xuất">
+                            <span class="as-avatar" aria-hidden="true">
+                                <svg class="as-icon"><use href="#as-icon-user"></use></svg>
+                            </span>
+                            @await Component.InvokeAsync("AsAccount")
+                            <svg class="as-icon as-account-chevron" aria-hidden="true"><use href="#as-icon-chevron-down"></use></svg>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end as-account-menu">
+                            @if (User.IsInRole("student"))
+                            {
+                                <a class="dropdown-item" asp-controller="ThongTinCaNhan" asp-action="Index">Thông tin cá nhân</a>
+                            }
+                            <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post"
+                                  asp-antiforgery="true" class="as-logout-form">
+                                <button type="submit" class="dropdown-item as-logout-action">
+                                    <svg class="as-icon" aria-hidden="true"><use href="#as-icon-log-out"></use></svg>
+                                    Đăng xuất
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <a class="as-guest-brand" asp-controller="Home" asp-action="Index">
+                        <img src="~/images/american-study-logo.png" asp-append-version="true" alt="American Study" />
+                    </a>
+                    <span class="as-topbar-spacer"></span>
+                    <a class="as-guest-login" asp-controller="TaiKhoan" asp-action="DangNhap">Đăng nhập</a>
+                }
+            </header>
+            <main role="main" class="as-content">
+                <div class="as-print-logo"><img src="~/images/american-study-logo.png" asp-append-version="true" alt="American Study" /></div>
+                @RenderBody()
+            </main>
+            <footer class="as-footer">&copy; 2026 American Study</footer>
+        </div>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

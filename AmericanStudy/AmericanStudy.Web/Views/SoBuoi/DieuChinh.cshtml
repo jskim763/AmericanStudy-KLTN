@@ -1,0 +1,47 @@
+@model AmericanStudy.Web.ViewModels.Uc2DieuChinhSoBuoiVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Điều chỉnh sổ cái";
+    var hd = ViewBag.HopDong as HopDong;
+}
+<div class="container py-4" style="max-width: 820px">
+    <a asp-action="ChiTiet" asp-route-id="@hd?.HocVienId" class="text-decoration-none">← Lịch sử số buổi</a>
+    <h1 class="h3 my-3">Điều chỉnh sai sót sổ cái</h1>
+    <p class="text-muted">Hợp đồng: <strong>@hd?.MaHopDong</strong> · Học viên: <strong>@hd?.HocVien.HoTen</strong></p>
+    <div class="alert alert-warning">
+        Chỉ dùng để điều chỉnh sai số buổi đã nhập, có lý do và nhật ký thao tác.
+        Nhập số dương để cộng, số âm để trừ; không ghi đè dòng cũ.
+        <strong>Không dùng màn hình này để đổi hợp đồng hoặc quy đổi số buổi khi chuyển chương trình/hình thức/loại lớp.</strong>
+    </div>
+    <form asp-action="DieuChinh" method="post" class="card shadow-sm" id="uc2Form">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <input asp-for="HopDongId" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="mb-3">
+                <label asp-for="SoBuoiDieuChinh" class="form-label">Số buổi điều chỉnh (+/-) *</label>
+                <input asp-for="SoBuoiDieuChinh" type="number" min="-32768" max="32767" step="1" class="form-control" />
+                <span asp-validation-for="SoBuoiDieuChinh" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="LyDo" class="form-label">Lý do điều chỉnh *</label>
+                <textarea asp-for="LyDo" class="form-control" rows="3" minlength="3" maxlength="500"></textarea>
+                <span asp-validation-for="LyDo" class="text-danger small"></span>
+            </div>
+            <button class="btn btn-warning" type="submit" onclick="return confirm('Xác nhận ghi một dòng điều chỉnh không thể sửa/xóa?')">Ghi nhận điều chỉnh</button>
+            <a asp-action="ChiTiet" asp-route-id="@hd?.HocVienId" class="btn btn-outline-secondary">Hủy</a>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (() => {
+        const form = document.getElementById('uc2Form');
+        form?.addEventListener('submit', () => {
+            const button = form.querySelector('button[type="submit"]');
+            if (button && form.checkValidity()) button.disabled = true;
+        });
+    })();
+    </script>
+}

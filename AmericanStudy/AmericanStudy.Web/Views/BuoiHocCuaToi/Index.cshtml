@@ -1,0 +1,82 @@
+@model AmericanStudy.Web.ViewModels.G2BuoiHocCuaToiVm
+@using System.Linq
+@{
+    ViewData["Title"] = "Buổi học của tôi";
+}
+<div class="container py-4" style="max-width:1180px">
+    <h2 class="text-primary mb-1">Buổi học của tôi</h2>
+    @if (Model.ChuaLienKet)
+    {
+        <div class="alert alert-warning">Tài khoản chưa liên kết với hồ sơ học viên. Vui lòng liên hệ NVĐT.</div>
+    }
+    else
+    {
+        <p><strong>@Model.MaHocVien · @Model.HoTen</strong></p>
+        <form method="get" asp-action="Index" class="card card-body mb-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label" for="g2mode">Phạm vi lịch sử</label>
+                    <select id="g2mode" name="cheDo" class="form-select">
+                        <option value="30" selected="@(Model.CheDo == "30")">30 ngày gần nhất</option>
+                        <option value="all" selected="@(Model.CheDo == "all")">Toàn bộ lịch sử</option>
+                        <option value="lop" selected="@(Model.CheDo == "lop")">Theo lớp</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="g2class">Lớp (khi chọn Theo lớp)</label>
+                    <select id="g2class" name="lopHocId" class="form-select">
+                        <option value="">Chọn lớp đã tham dự</option>
+                        @foreach (var lop in Model.LopHocs)
+                        {
+                            <option value="@lop.Id" selected="@(Model.LopHocId == lop.Id)">@lop.Ten</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Xem</button></div>
+            </div>
+        </form>
+        <p><strong>@Model.TongDong</strong> lượt tham dự thuộc phạm vi đang xem.</p>
+        @if (Model.DanhSach.Count == 0)
+        {
+            <div class="alert alert-info">Không có buổi đã chốt phù hợp. Bạn có thể chọn Toàn bộ lịch sử để xem những buổi cũ.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr><th>Ngày · Giờ</th><th>Lớp</th><th>Kỹ năng · Bài</th><th>Loại lượt</th><th>Điểm danh</th><th>Ghi chú buổi</th><th>Điểm</th><th>Nhận xét của tôi</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.DanhSach)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@item.Ngay.ToString("dd/MM/yyyy")<div class="text-muted small">@item.GioBatDau.ToString("HH:mm")–@item.GioKetThuc.ToString("HH:mm")</div></td>
+                                <td>@item.MaLop</td>
+                                <td>@item.KyNang<div class="text-muted small">@(item.BaiHoc ?? "Không có bài (Advanced)")</div></td>
+                                <td>@(item.Loai == "makeup" ? "Học bù" : "Học lớp chính")</td>
+                                <td><span class="badge @(item.CoMat ? "bg-success" : "bg-secondary")">@(item.CoMat ? "Có mặt" : "Vắng")</span></td>
+                                <td>@(item.GhiChu ?? "—")</td>
+                                <td>@(item.DiemLamBai?.ToString("0.##") ?? "—")</td>
+                                <td>@(item.NhanXet ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Model.TongTrang > 1)
+        {
+            <nav aria-label="Phân trang lịch sử">
+                <ul class="pagination flex-wrap">
+                    @for (int pageNumber = Math.Max(1, Model.Trang - 2); pageNumber <= Math.Min(Model.TongTrang, Model.Trang + 2); pageNumber++)
+                    {
+                        <li class="page-item @(pageNumber == Model.Trang ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-cheDo="@Model.CheDo" asp-route-lopHocId="@Model.LopHocId" asp-route-trang="@(pageNumber)">@(pageNumber)</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</div>

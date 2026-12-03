@@ -1,0 +1,127 @@
+@model AmericanStudy.Web.ViewModels.Uc9XepPhongVm
+@using System.Linq
+@{
+    ViewData["Title"]="Tìm và xếp phòng";
+}
+<div class="container my-4" style="max-width:900px">
+    <a asp-action="LichNgay" asp-route-ngay="@Model.Buoi.Ngay.ToString("yyyy-MM-dd")">← Lịch phòng trong ngày</a>
+    <h2 class="text-primary mt-3">Xếp phòng cho buổi #@Model.Buoi.BuoiId</h2>
+    @if(TempData["UC9_LOI"] is string error){<div class="alert alert-danger">@error</div>}
+    <div class="card mb-3"><div class="card-body">
+        <div><strong>Lớp:</strong> @Model.Buoi.MaLop · @Model.Buoi.KyNang</div>
+        <div><strong>Ngày:</strong> @Model.Buoi.Ngay.ToString("dd/MM/yyyy")</div>
+        <div><strong>Giờ:</strong> @Model.Buoi.GioBatDau.ToString("HH:mm")–@Model.Buoi.GioKetThuc.ToString("HH:mm")</div>
+        <div><strong>Sĩ số dự kiến:</strong> @Model.Buoi.SiSoBuoi</div>
+        <div><strong>Phòng hiện tại:</strong> @(Model.Buoi.MaPhong??"Chưa có")</div>
+    </div></div>
+    <h5>Phòng còn trống và đủ sức chứa (sắp theo sức chứa gần nhất)</h5>
+    @if(!Model.CoPhongPhuHop)
+    {
+        <div class="alert alert-warning">Chưa có phòng trống phù hợp. Lễ tân thử đổi phòng cho buổi khác cùng giờ, sau đó quay lại. Nếu vẫn không được, báo NVĐT xem xét chuyển buổi sang trực tuyến; lễ tân không có quyền tự chuyển Online.</div>
+    }
+    else
+    {
+        <form asp-action="Xep" method="post" asp-antiforgery="false">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Buoi.BuoiId" />
+            <div class="table-responsive"><table class="table table-striped">
+                <thead><tr><th>Chọn</th><th>Phòng</th><th>Sức chứa</th><th>Chỗ dư</th></tr></thead>
+                <tbody>
+                    @foreach(var p in Model.GoiY){<tr>
+                        <td><input type="radio" name="phongHocId" value="@p.Id" required /></td>
+                        <td>@p.MaPhong – @p.TenPhong</td><td>@p.SucChua</td><td>@p.ChoDu</td>
+                    </tr>}
+                </tbody>
+            </table></div>
+            <button class="btn btn-primary" type="submit">Xác nhận xếp / đổi phòng</button>
+        </form>
+    }
+    <div class="card mt-4 mb-3">
+        <div class="card-header fw-semibold">Tình trạng TẤT CẢ phòng trong khung giờ @Model.Buoi.GioBatDau.ToString("HH:mm")–@Model.Buoi.GioKetThuc.ToString("HH:mm")</div>
+        <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+                <thead><tr><th>Phòng</th><th>Sức chứa</th><th>Tình trạng</th><th>Buổi đang chiếm phòng</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.TinhTrangPhong)
+                {
+                    <tr class="@(p.TrangThai != "active" ? "text-muted" : "")">
+                        <td>
+                            <strong>@p.MaPhong</strong><div class="small">@p.TenPhong</div>
+                            @if (p.LaPhongHienTai){<span class="badge bg-info text-dark">Phòng của buổi này</span>}
+                        </td>
+                        <td>@p.SucChua</td>
+                        <td>
+                            @if (p.TrangThai != "active")
+                            {
+                                <span class="text-muted">Ngừng dùng</span>
+                            }
+                            else if (p.Ban)
+                            {
+                                <span class="text-danger">Bận</span>
+                            }
+                            else if (p.ThieuCho)
+                            {
+                                <span class="text-danger">Thiếu chỗ: @p.SucChua &lt; @p.SiSoBuoiDangXep</span>
+                            }
+                            else if (p.LaPhongHienTai)
+                            {
+                                <span class="text-primary">Đang gán cho buổi này, đủ chỗ</span>
+                            }
+                            else
+                            {
+                                <span class="text-success">Trống, đủ chỗ</span>
+                            }
+                            @if (p.LaPhongHienTai && (p.Ban || p.ThieuCho || p.TrangThai != "active"))
+                            {
+                                <div class="text-danger small">Phòng hiện tại cần được đổi</div>
+                            }
+                        </td>
+                        <td>
+                            @if (p.BuoiDangChiem.Count == 0)
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                            else
+                            {
+                                @foreach (var b in p.BuoiDangChiem)
+                                {
+                                    <div class="mb-2">
+                                        <strong>#@b.BuoiId · @b.MaLop</strong><br />
+                                        @b.KyNang · @b.GioBatDau.ToString("HH:mm")–@b.GioKetThuc.ToString("HH:mm")<br />
+                                        <span class="small">Sĩ số @b.SiSo · @b.TrangThai</span>
+                                    </div>
+                                }
+                            }
+                        </td>
+                        <td>
+                            @foreach (var b in p.BuoiDangChiem.Where(x => x.CoTheDoiPhong))
+                            {
+                                <a asp-action="Xep" asp-route-id="@b.BuoiId" class="btn btn-sm btn-outline-primary mb-1">
+                                    Đổi phòng buổi #@b.BuoiId
+                                </a>
+                            }
+                            @if (p.CoTheChon)
+                            {
+                                <span class="small text-success">Có thể chọn ở bảng phía trên</span>
+                            }
+                            else if (p.BuoiDangChiem.Count == 0)
+                            {
+                                <span class="small text-muted">Không thể chọn</span>
+                            }
+                            else if (!p.BuoiDangChiem.Any(x => x.CoTheDoiPhong))
+                            {
+                                <span class="small text-muted">Buổi chiếm phòng đã bắt đầu hoặc đã chốt</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (Model.TinhTrangPhong.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-muted">Chưa có phòng nào trong danh mục.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="text-muted small mt-3">Nút đổi phòng chỉ mở trang của buổi khác, không tự đổi hay giải phóng phòng. Máy chủ vẫn kiểm lại trùng giờ và sức chứa tại lúc lưu.</p>
+</div>

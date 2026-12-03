@@ -1,0 +1,27 @@
+# .NET build output and local IDE settings
+[Bb]in/
+[Oo]bj/
+.vs/
+[Pp]ublish/
+TestResults/
+*.user
+*.suo
+# Local configuration and secrets (keep the included sample appsettings.json)
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+# Databases and private handover material
+*.bak
+*.mdf
+*.ldf
+*.trn
+*.zip
+*.7z
+TaiKhoan_Demo.md
+02_Database/

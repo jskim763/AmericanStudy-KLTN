@@ -1,0 +1,127 @@
+@model AmericanStudy.Web.ViewModels.P1TimLopVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Tìm và xếp lớp";
+    string? ok = TempData["P1Ok"] as string;
+    string? loi = TempData["P1Loi"] as string;
+    var danhMucTrinhDo = ViewBag.TrinhDos as List<TrinhDo> ?? new List<TrinhDo>();
+}
+<div class="container py-4 mb-5">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+            <a asp-action="Index" class="text-decoration-none">← Danh sách tiếp nhận</a>
+            <h2 class="text-primary mt-3">Tìm lớp và xếp học viên</h2>
+            <p><strong>@Model.MaHocVien – @Model.HoTen</strong> · @Model.TenTrinhDo · @(AsBadge.For(Convert.ToString(Model.TrangThai)).Text)</p>
+        </div>
+        <a asp-controller="LichRanhHocVien" asp-action="CapNhat" asp-route-id="@Model.HocVienId"
+           class="btn btn-outline-primary">Xác nhận / cập nhật lịch rảnh</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(ok)) { <div class="alert alert-success">@ok</div> }
+    @if (!string.IsNullOrWhiteSpace(loi)) { <div class="alert alert-danger">@loi</div> }
+    <div class="card mb-3">
+        <div class="card-body row g-3">
+            <div class="col-md-4"><span class="text-muted small">Hợp đồng đang mở</span><div class="fw-semibold">@(Model.MaHopDong.Length > 0 ? Model.MaHopDong : "Chưa có")</div></div>
+            <div class="col-md-4"><span class="text-muted small">Ngày bắt đầu HĐ</span><div class="fw-semibold">@(Model.NgayBatDauHopDong?.ToString("dd/MM/yyyy") ?? "—")</div></div>
+            <div class="col-md-4"><span class="text-muted small">Số khung lịch rảnh</span><div class="fw-semibold">@Model.SoKhungLichRanh</div></div>
+        </div>
+    </div>
+    @if (Model.TrangThai != TrangThaiHocVien.Studying)
+    {
+        <div class="alert alert-warning">Học viên chưa ở trạng thái Đang học. Hãy xử lý trạng thái học viên trước khi xếp.</div>
+    }
+    else if (Model.CoLopChinhDangMo)
+    {
+        <div class="alert alert-warning">Học viên đã có lớp chính chưa kết thúc. Không xếp thêm lớp ở đây. Nếu cần, sử dụng chức năng Chuyển lớp.</div>
+    }
+    else if (Model.MaHopDong.Length == 0)
+    {
+        <div class="alert alert-warning">Học viên chưa có hợp đồng đang mở. Phải hoàn tất tiếp nhận trước.</div>
+        <a asp-action="TiepNhan" asp-route-hocVienId="@Model.HocVienId" class="btn btn-primary">Ghi hợp đồng và trình độ bắt đầu</a>
+    }
+    else if (!Model.TrinhDoId.HasValue)
+    {
+        <div class="alert alert-warning">Hợp đồng đã ghi trước đó nhưng hồ sơ chưa có trình độ bắt đầu. Hãy chọn trình độ thuộc đúng chương trình hợp đồng; thao tác này không tạo lại hợp đồng hoặc sổ cái.</div>
+        <form asp-action="XacNhanTrinhDo" method="post" class="card card-body mb-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="HocVienId" value="@Model.HocVienId" />
+            <label for="p1CapTrinhDo" class="form-label">Trình độ bắt đầu *</label>
+            <select id="p1CapTrinhDo" name="TrinhDoBatDauId" class="form-select mb-2" required>
+                <option value="">-- Chọn trình độ thuộc chương trình hiện tại --</option>
+                @foreach (var td in danhMucTrinhDo)
+                { <option value="@td.Id">@td.TenTrinhDo</option> }
+            </select>
+            <div><button type="submit" class="btn btn-primary">Xác nhận trình độ còn thiếu</button></div>
+        </form>
+    }
+    else if (!Model.TrinhDoKhopHopDong)
+    {
+        <div class="alert alert-danger">Trình độ hiện tại không thuộc chương trình hợp đồng đang mở. Đây là dữ liệu cần đối chiếu; không được tự đổi trình độ hoặc tạo hợp đồng khác để vượt kiểm tra. Hãy xử lý đúng quy trình nghiệp vụ.</div>
+    }
+    else
+    {
+        <form asp-action="TimLop" method="get" class="card card-body mb-3">
+            <input type="hidden" name="hocVienId" value="@Model.HocVienId" />
+            <label for="ngayVao" class="form-label">Ngày dự kiến vào lớp (không được lùi quá ngày hiện tại)</label>
+            <div class="d-flex gap-2 flex-wrap">
+                <input id="ngayVao" type="date" name="ngayVao" value="@Model.NgayVaoDuKien.ToString("yyyy-MM-dd")" class="form-control" style="max-width:230px" />
+                <button type="submit" class="btn btn-primary">Tìm lớp phù hợp</button>
+                <a asp-controller="LopHoc" asp-action="TaoMoi"
+                   asp-route-hocVienId="@Model.HocVienId"
+                   class="btn btn-outline-success">+ Tạo lớp mới</a>
+            </div>
+        </form>
+        <div class="card">
+            <div class="card-header fw-semibold">Đề xuất lớp phù hợp hợp đồng và trình độ</div>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead><tr><th>Lớp</th><th>Ngày vào đề xuất</th><th>Sĩ số / trần</th><th>Lịch rảnh</th><th>Đối chiếu bài</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                    @foreach (var lop in Model.LopDeXuat)
+                    {
+                        <tr>
+                            <td><strong>@lop.MaLop</strong><div class="small text-muted">@(AsBadge.For(lop.HinhThuc).Text) / @(lop.LoaiLop == "group" ? "Nhóm" : lop.LoaiLop == "one_on_one" ? "Một kèm một" : lop.LoaiLop)</div></td>
+                            <td>@lop.NgayVaoDeXuat.ToString("dd/MM/yyyy")</td>
+                            <td>@lop.SiSo / @lop.SucChua @(lop.ConCho ? "· Còn chỗ" : "· Hết chỗ")</td>
+                            <td>@(lop.LichRanhKhop ? "Khớp đủ ca" : "Chưa khớp")</td>
+                            <td>
+                                @if (lop.SoBuoiDaChotTruocNgayVao == 0)
+                                { <span class="text-success">Chưa có buổi đã chốt trước ngày vào</span> }
+                                else
+                                {
+                                    <span class="text-warning fw-semibold">@lop.SoBuoiDaChotTruocNgayVao buổi đã chốt trước ngày vào</span>
+                                    <div class="small">@(string.IsNullOrWhiteSpace(lop.BaiConThieu) ? "Chưa phát hiện bài B/I còn thiếu; cần xác nhận tiến độ." : "Bài cần đối chiếu: " + lop.BaiConThieu)</div>
+                                }
+                                @foreach (string lyDo in lop.LyDoKhongDat)
+                                { <div class="text-danger small">@lyDo</div> }
+                            </td>
+                            <td style="min-width:250px">
+                                @if (lop.DuDieuKien)
+                                {
+                                    <form asp-action="XepLop" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="HocVienId" value="@Model.HocVienId" />
+                                        <input type="hidden" name="LopHocId" value="@lop.LopHocId" />
+                                        <label class="form-label small">Ngày vào lớp</label>
+                                        <input type="date" class="form-control form-control-sm mb-2" name="NgayVao" value="@lop.NgayVaoDeXuat.ToString("yyyy-MM-dd")" required />
+                                        <label class="small d-block mb-1"><input type="checkbox" name="XacNhanLichRanh" value="true" required /> Đã xác nhận lịch rảnh với học viên</label>
+                                        @if (lop.SoBuoiDaChotTruocNgayVao > 0)
+                                        { <label class="small d-block mb-1"><input type="checkbox" name="XacNhanBaiConThieu" value="true" required /> Đã đối chiếu bài còn thiếu</label> }
+                                        <button class="btn btn-sm btn-primary" type="submit"
+                                            onclick="return confirm('Xác nhận xếp học viên vào lớp này từ ngày đã chọn?');">
+                                            Xác nhận xếp lớp
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                { <span class="text-muted small">Chưa đủ điều kiện xếp</span> }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.LopDeXuat.Count == 0)
+                    { <tr><td colspan="6" class="text-muted">Chưa có lớp cùng trình độ và hình thức/loại hợp đồng. Bấm “Tạo lớp mới” ở trên; tạo xong hệ thống quay lại đúng học viên này để tìm và xếp lớp.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

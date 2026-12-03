@@ -1,0 +1,59 @@
+@model AmericanStudy.Web.ViewModels.Uc2BaiHocVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Sửa bài học";
+    var trinhDos = ViewBag.TrinhDos as List<TrinhDo> ?? new();
+    var kyNangs = ViewBag.KyNangs as List<KyNang> ?? new();
+}
+<div class="container py-4" style="max-width:850px">
+    <a asp-action="Index" class="text-decoration-none">← Danh mục bài học</a>
+    <h1 class="h3 my-3">Sửa bài học #@Model.Id</h1>
+    <div class="alert alert-info">Nếu bài đã gắn buổi hoặc lượt học, hệ thống chỉ cho sửa tên và nội dung chuẩn; không sửa trình độ, kỹ năng hoặc số thứ tự.</div>
+    <form asp-action="CapNhat" method="post" class="card shadow-sm">
+        @Html.AntiForgeryToken()
+        <input asp-for="Id" type="hidden" />
+        <div class="card-body p-4">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="TrinhDoId" class="form-label">Chương trình / Trình độ *</label>
+                    <select asp-for="TrinhDoId" class="form-select" id="trinhDoSelect" required>
+                        @foreach (var t in trinhDos.Where(x => !x.LaTrinhDoCuoi))
+                        {
+                            <option value="@t.Id" data-program="@t.ChuongTrinhId">@t.ChuongTrinh.TenChuongTrinh - @t.TenTrinhDo</option>
+                        }
+                    </select></div>
+                <div class="col-md-6"><label asp-for="KyNangId" class="form-label">Kỹ năng *</label>
+                    <select asp-for="KyNangId" class="form-select" id="kyNangSelect" required>
+                        @foreach (var k in kyNangs)
+                        {
+                            <option value="@k.Id" data-program="@k.ChuongTrinhId">@k.ChuongTrinh.TenChuongTrinh - @k.TenKyNang</option>
+                        }
+                    </select></div>
+                <div class="col-md-3"><label asp-for="SoThuTu" class="form-label">Bài số *</label>
+                    <input asp-for="SoThuTu" type="number" min="1" max="255" class="form-control" /></div>
+                <div class="col-md-9"><label asp-for="TenBai" class="form-label">Tên bài *</label>
+                    <input asp-for="TenBai" maxlength="200" class="form-control" /></div>
+                <div class="col-12"><label asp-for="NoiDungChuan" class="form-label">Nội dung chuẩn (tùy chọn)</label>
+                    <textarea asp-for="NoiDungChuan" rows="5" class="form-control"></textarea></div>
+            </div>
+            <div class="mt-4"><button class="btn btn-primary">Lưu thay đổi</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a></div>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (() => {
+        const level = document.getElementById('trinhDoSelect');
+        const skill = document.getElementById('kyNangSelect');
+        function update() {
+            const program = level.selectedOptions[0]?.dataset.program;
+            for (const option of skill.options) option.hidden = Boolean(program && option.dataset.program !== program);
+            if (skill.selectedOptions[0]?.hidden) skill.value = '';
+        }
+        level.addEventListener('change', update);
+        update();
+    })();
+    </script>
+}

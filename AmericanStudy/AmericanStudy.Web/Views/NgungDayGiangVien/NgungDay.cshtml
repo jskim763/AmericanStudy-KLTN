@@ -1,0 +1,577 @@
+
+@using System
+@using System.Collections.Generic
+
+@{
+    ViewData["Title"] = "Ngừng dạy giảng viên";
+
+    long giangVienId =
+        ViewData["GiangVienId"] is long id
+            ? id
+            : 0L;
+
+    string hoTen =
+        ViewData["HoTen"] as string ?? "";
+
+    string loai =
+        ViewData["Loai"] as string ?? "";
+
+    string tenLoai = loai switch
+    {
+        "teacher" => "Giáo viên",
+        "assistant" => "Trợ giảng",
+        _ => "Không xác định"
+    };
+
+    string ngayDuKien =
+        ViewData["NgayDuKien"] as string ?? "";
+
+    string lyDo =
+        ViewData["LyDo"] as string ?? "";
+
+    DateOnly? ngayDaGhiNhan =
+        ViewData["NgayNgungDayHienTai"] is DateOnly ngay
+            ? ngay
+            : null;
+
+    List<string> danhSachLop =
+        ViewData["DanhSachLop"] as List<string>
+        ?? new List<string>();
+
+    List<string> danhSachBuoi =
+        ViewData["DanhSachBuoiDayThay"] as List<string>
+        ?? new List<string>();
+
+    bool coDuLieuAnhHuong =
+        ViewData["CoDuLieuAnhHuong"] is bool coAnhHuong
+        && coAnhHuong;
+
+    bool daNgungDay =
+        ngayDaGhiNhan.HasValue;
+}
+
+<div class="container py-4 mb-5">
+
+    <div class="row justify-content-center">
+        <div class="col-xl-10 col-lg-11">
+
+            <!-- TIEU DE -->
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                    <h2 class="fw-bold text-primary mb-2">
+                        Ngừng dạy giảng viên
+                    </h2>
+
+                    <p class="text-muted mb-0">
+                        Kiểm tra phân công giảng dạy
+                        trước khi ghi nhận ngày ngừng dạy.
+                    </p>
+                </div>
+
+                <a asp-controller="GiangVien"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">
+
+                    Quay về danh sách
+
+                </a>
+
+            </div>
+
+            <!-- LOI TU CONTROLLER -->
+            @if (ViewData.ModelState.ErrorCount > 0)
+            {
+                <div class="alert alert-danger">
+                    <strong>
+                        Không thể thực hiện thao tác.
+                    </strong>
+
+                    <div asp-validation-summary="All"
+                         class="mt-2">
+                    </div>
+                </div>
+            }
+
+            <!-- THONG TIN GIANG VIEN -->
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-semibold mb-0">
+                        1. Thông tin giảng viên
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <p class="text-muted small mb-1">
+                                ID hồ sơ
+                            </p>
+
+                            <p class="fw-bold mb-0">
+                                #@giangVienId
+                            </p>
+                        </div>
+
+                        <div class="col-md-4">
+                            <p class="text-muted small mb-1">
+                                Họ tên
+                            </p>
+
+                            <p class="fw-bold mb-0">
+                                @hoTen
+                            </p>
+                        </div>
+
+                        <div class="col-md-4">
+                            <p class="text-muted small mb-1">
+                                Loại hồ sơ
+                            </p>
+
+                            <span class="badge bg-primary">
+                                @tenLoai
+                            </span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <p class="text-muted small mb-1">
+                                Ngày ngừng dạy đã ghi nhận
+                            </p>
+
+                            @if (daNgungDay)
+                            {
+                                <span class="badge bg-secondary">
+                                    @ngayDaGhiNhan!.Value.ToString("dd/MM/yyyy")
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">
+                                    Chưa ghi nhận ngừng dạy
+                                </span>
+                            }
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            @if (daNgungDay)
+            {
+                <!-- DA CO NGAY NGUNG DAY -->
+                <div class="alert alert-warning">
+
+                    <strong>
+                        Hồ sơ đã được ghi nhận ngày ngừng dạy.
+                    </strong>
+
+                    <p class="mb-0 mt-2">
+                        Chức năng hiện tại không cho phép
+                        ghi nhận ngừng dạy lần thứ hai.
+
+                        Việc điều chỉnh hoặc quay lại
+                        giảng dạy cần có quy trình riêng.
+                    </p>
+
+                </div>
+            }
+            else
+            {
+                <!-- CHON NGAY VA KIEM TRA ANH HUONG -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">
+                            2. Kiểm tra ngày dự kiến ngừng dạy
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <form asp-controller="NgungDayGiangVien"
+                              asp-action="NgungDay"
+                              asp-route-id="@giangVienId"
+                              method="get">
+
+                            <div class="row g-3 align-items-end">
+
+                                <div class="col-md-7">
+
+                                    <label for="ngay"
+                                           class="form-label fw-semibold">
+
+                                        Ngày dự kiến ngừng dạy
+                                        <span class="text-danger">*</span>
+
+                                    </label>
+
+                                    <input type="date"
+                                           id="ngay"
+                                           name="ngay"
+                                           value="@ngayDuKien"
+                                           class="form-control"
+                                           required />
+
+                                </div>
+
+                                <div class="col-md-5">
+
+                                    <button type="submit"
+                                            class="btn btn-outline-primary">
+
+                                        Kiểm tra ảnh hưởng
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </form>
+
+                        <div class="alert alert-info mt-4 mb-0">
+
+                            <strong>
+                                Hướng dẫn:
+                            </strong>
+
+                            <p class="small mb-0 mt-2">
+
+                                Chọn ngày dự kiến ngừng dạy,
+                                sau đó nhấn Kiểm tra ảnh hưởng.
+
+                                Hệ thống sẽ tìm phân công lớp
+                                và buổi dạy thay từ ngày đó.
+
+                                Bước kiểm tra này chỉ đọc dữ liệu,
+                                chưa ghi nhận ngừng dạy.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- DANH SACH PHAN CONG LOP -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <h5 class="fw-semibold mb-0">
+                            3. Phân công giảng dạy liên quan
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        @if (danhSachLop.Count == 0)
+                        {
+                            <div class="alert alert-success mb-0">
+
+                                Không có phân công lớp
+                                cần xử lý từ ngày dự kiến.
+
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning">
+
+                                <strong>
+                                    Còn phân công giảng dạy.
+                                </strong>
+
+                                <p class="mb-0 mt-2">
+                                    Cần xử lý thay đổi người dạy
+                                    trước khi ghi nhận ngừng dạy.
+                                </p>
+
+                            </div>
+
+                            <ul class="list-group">
+
+                                @foreach (string item in danhSachLop)
+                                {
+                                    <li class="list-group-item">
+                                        @item
+                                    </li>
+                                }
+
+                            </ul>
+                        }
+
+                    </div>
+                </div>
+
+                <!-- DANH SACH BUOI DAY THAY -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <h5 class="fw-semibold mb-0">
+                            4. Buổi dạy thay liên quan
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        @if (danhSachBuoi.Count == 0)
+                        {
+                            <div class="alert alert-success mb-0">
+
+                                Không có buổi dạy thay
+                                cần xử lý từ ngày dự kiến.
+
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning">
+
+                                <strong>
+                                    Còn buổi dạy thay.
+                                </strong>
+
+                                <p class="mb-0 mt-2">
+                                    Cần điều chỉnh người dạy
+                                    cho các buổi liên quan
+                                    trước khi tiếp tục.
+                                </p>
+
+                            </div>
+
+                            <ul class="list-group">
+
+                                @foreach (string item in danhSachBuoi)
+                                {
+                                    <li class="list-group-item">
+                                        @item
+                                    </li>
+                                }
+
+                            </ul>
+                        }
+
+                    </div>
+                </div>
+
+                <!-- KET QUA KIEM TRA -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <h5 class="fw-semibold mb-0">
+                            5. Kết quả kiểm tra ảnh hưởng
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        @if (coDuLieuAnhHuong)
+                        {
+                            <div class="alert alert-warning mb-0">
+
+                                <strong>
+                                    Chưa đủ điều kiện ghi nhận ngừng dạy.
+                                </strong>
+
+                                <p class="mb-0 mt-2">
+
+                                    Giảng viên vẫn có phân công
+                                    hoặc buổi dạy thay liên quan.
+
+                                    Chức năng hiện tại tạm chặn
+                                    thao tác để bảo vệ lịch dạy.
+
+                                    Cần hoàn thiện quy trình
+                                    thay người dạy và cập nhật lịch giảng dạy.
+
+                                </p>
+
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-success mb-0">
+
+                                <strong>
+                                    Không phát hiện phân công
+                                    hoặc buổi dạy thay liên quan.
+                                </strong>
+
+                                <p class="mb-0 mt-2">
+
+                                    Có thể tiếp tục bước xác nhận.
+
+                                    Khi gửi yêu cầu lưu, máy chủ
+                                    sẽ kiểm tra lại dữ liệu
+                                    trước khi cập nhật.
+
+                                </p>
+
+                            </div>
+                        }
+
+                    </div>
+                </div>
+
+                <!-- FORM XAC NHAN NGUNG DAY -->
+                <form asp-controller="NgungDayGiangVien"
+                      asp-action="NgungDay"
+                      asp-route-id="@giangVienId"
+                      method="post"
+                      asp-antiforgery="true">
+
+                    <input type="hidden"
+                           name="ngayNgungDay"
+                           value="@ngayDuKien" />
+
+                    <div class="card border-0 shadow-sm mb-4">
+
+                        <div class="card-header bg-white py-3">
+
+                            <h5 class="fw-semibold mb-0">
+                                6. Lý do và xác nhận
+                            </h5>
+
+                        </div>
+
+                        <div class="card-body p-4">
+
+                            <div class="mb-3">
+
+                                <label class="form-label fw-semibold">
+                                    Ngày ngừng dạy sẽ ghi nhận
+                                </label>
+
+                                <div class="form-control bg-light">
+                                    @ngayDuKien
+                                </div>
+
+                                <div class="form-text">
+                                    Muốn thay đổi ngày, hãy chọn lại
+                                    ở phần Kiểm tra ngày dự kiến.
+                                </div>
+
+                            </div>
+
+                            <div class="mb-3">
+
+                                <label for="lyDo"
+                                       class="form-label fw-semibold">
+
+                                    Lý do ngừng dạy
+                                    <span class="text-danger">*</span>
+
+                                </label>
+
+                                <textarea id="lyDo"
+                                          name="lyDo"
+                                          class="form-control"
+                                          rows="4"
+                                          minlength="5"
+                                          maxlength="500"
+                                          placeholder="Nhập lý do ngừng dạy..."
+                                          required>@lyDo</textarea>
+
+                                <div class="form-text">
+                                    Nhập từ 5 đến 500 ký tự.
+                                </div>
+
+                            </div>
+
+                            <div class="form-check">
+
+                                <input type="checkbox"
+                                       id="daXacNhan"
+                                       name="daXacNhan"
+                                       value="true"
+                                       class="form-check-input"
+                                       required />
+
+                                <label for="daXacNhan"
+                                       class="form-check-label">
+
+                                    Tôi xác nhận đã kiểm tra
+                                    các phân công và buổi dạy
+                                    có thể bị ảnh hưởng.
+
+                                </label>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+
+                        <strong>
+                            Lưu ý nghiệp vụ:
+                        </strong>
+
+                        <p class="small mb-0 mt-2">
+
+                            Ghi nhận ngừng dạy sẽ cập nhật
+                            ngày ngừng dạy trong hồ sơ
+                            và tạo nhật ký thao tác.
+
+                            Thao tác này không xóa hồ sơ,
+                            lịch rảnh hoặc lịch sử giảng dạy.
+
+                            Chức năng thay người dạy
+                            và xử lý buổi học liên quan
+                            cần được rà soát tại chức năng phân công và lịch giảng dạy.
+
+                        </p>
+
+                    </div>
+
+                    <div class="d-flex justify-content-end
+                                gap-2 flex-wrap mt-4">
+
+                        <a asp-controller="GiangVien"
+                           asp-action="Index"
+                           class="btn btn-outline-secondary">
+
+                            Hủy
+
+                        </a>
+
+                        @if (coDuLieuAnhHuong)
+                        {
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    disabled>
+
+                                Chưa đủ điều kiện ngừng dạy
+
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="submit"
+                                    class="btn btn-danger">
+
+                                Xác nhận ngừng dạy
+
+                            </button>
+                        }
+
+                    </div>
+
+                </form>
+            }
+
+        </div>
+    </div>
+</div>

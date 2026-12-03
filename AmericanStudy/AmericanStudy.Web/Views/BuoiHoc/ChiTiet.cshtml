@@ -1,0 +1,93 @@
+@model AmericanStudy.Web.ViewModels.Uc4ChiTietVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Chi tiết buổi học";
+}
+<div class="container py-4">
+    <a asp-action="Index" class="text-decoration-none">← Danh sách buổi học</a>
+    <h1 class="h3 mt-3 text-primary">Buổi #@Model.Buoi.Id — @Model.Buoi.MaLop</h1>
+    @if (TempData["UC4_OK"] is string ok) { <div class="alert alert-success">@ok</div> }
+    @if (TempData["UC4_ERROR"] is string loi) { <div class="alert alert-danger">@loi</div> }
+    <div class="card my-3">
+        <div class="card-header fw-semibold">Thông tin buổi học</div>
+        <div class="card-body row g-3">
+            <div class="col-md-4"><strong>Ngày giờ:</strong> @Model.Buoi.Ngay.ToString("dd/MM/yyyy")<br />@Model.Buoi.GioBatDau.ToString("HH:mm") – @Model.Buoi.GioKetThuc.ToString("HH:mm")</div>
+            <div class="col-md-4"><strong>Chương trình:</strong> @Model.Buoi.ChuongTrinh<br /><strong>Trình độ:</strong> @Model.Buoi.TrinhDo</div>
+            <div class="col-md-4"><strong>Kỹ năng:</strong> @Model.Buoi.KyNang<br /><strong>Bài học:</strong> @(Model.Buoi.BaiHoc ?? "Không có bài (Advanced)")</div>
+            <div class="col-md-4"><strong>Giáo viên:</strong> @Model.Buoi.TenGvThucTe<br /><strong>Trợ giảng:</strong> @(Model.Buoi.TenTaThucTe == "Không có TA" ? "Không có trợ giảng" : Model.Buoi.TenTaThucTe)</div>
+            <div class="col-md-4"><strong>Loại:</strong> @(Model.Buoi.LoaiBuoi == LoaiBuoiHoc.Regular ? "Theo lịch" : "Bổ sung")<br /><strong>Trạng thái:</strong> <span class="as-badge @(AsBadge.For(Convert.ToString(Model.Buoi.TrangThai)).CssClass)">@(AsBadge.For(Convert.ToString(Model.Buoi.TrangThai)).Text)</span></div>
+            <div class="col-md-4"><strong>Chốt lúc:</strong> @(Model.ThoiDiemChot?.ToString("dd/MM/yyyy HH:mm") ?? "Chưa chốt")</div>
+            <div class="col-12"><strong>Ghi chú buổi:</strong> @(Model.GhiChuBuoi ?? "Chưa có")</div>
+        </div>
+    </div>
+    @if (Model.LuotKhongHopLe > 0)
+    {
+        <div class="alert alert-warning">Có @Model.LuotKhongHopLe lượt lịch sử không còn hợp lệ theo ngày, hợp đồng hoặc bài mục tiêu. Các lượt này được giữ lịch sử, không được điểm danh hoặc tính số dư; NVĐT cần kiểm tra và xếp lại khi phù hợp. Những lượt hợp lệ vẫn có thể lưu và chốt buổi.</div>
+    }
+    @if (Model.DiemDanh.DanhSach.Count == 0)
+    {
+        @if (Model.Buoi.TrangThai == TrangThaiBuoiHoc.Cancelled)
+        {
+            <div class="alert alert-secondary">Buổi đã hủy: không có lượt điểm danh hợp lệ. Các lượt từng xếp được giữ làm lịch sử nhưng không tính vào số dư hoặc tiến độ.</div>
+        }
+        else
+        {
+            <div class="alert alert-warning">Chưa có học viên đủ điều kiện điểm danh. Cần xếp thành viên lớp và hợp đồng đúng chương trình/hình thức qua chức năng Tiếp nhận / xếp lớp trước. Không được chốt buổi trống.</div>
+        }
+    }
+    <div class="mb-3">
+        <a class="btn btn-outline-primary" asp-action="DieuHanh" asp-route-id="@Model.Buoi.Id">
+            @(Model.LaStaff ? "Điều hành buổi · học bù · dạy thay" : "Xem học bù / dự thêm")
+        </a>
+    </div>
+    <div class="d-flex flex-wrap gap-2 my-3">
+        @if (!Model.LaStaff && Model.Quyen.DuocGhiNhan)
+        {
+            <a asp-action="DiemDanh" asp-route-id="@Model.Buoi.Id" class="btn btn-primary">Ghi nhận buổi (Lưu tất cả)</a>
+        }
+        else if (!Model.LaStaff && Model.Quyen.DuocXem)
+        {
+            <a asp-action="DiemDanh" asp-route-id="@Model.Buoi.Id" class="btn btn-outline-primary">Xem nội dung ghi nhận (chỉ đọc)</a>
+        }
+        @if (Model.Quyen.DuocNhapThay)
+        {
+            <a asp-action="NhapThay" asp-route-id="@Model.Buoi.Id" class="btn btn-warning">Nhập thay (ngoại lệ, có lý do)</a>
+        }
+        @if (Model.Quyen.DuocSuaSauChot)
+        {
+            <a class="btn btn-outline-secondary" asp-action="SuaSauChot" asp-route-id="@Model.Buoi.Id">
+                Hiệu chỉnh ghi chú, nhận xét, điểm sau chốt
+            </a>
+        }
+        @if (Model.LaStaff && Model.Buoi.TrangThai == TrangThaiBuoiHoc.Pending)
+        {
+            <form asp-action="Chot" method="post" onsubmit="return confirm('Xác nhận chốt buổi? Không được chốt buổi tương lai hoặc điểm danh thiếu.');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Buoi.Id" />
+                <button class="btn btn-success" type="submit" disabled="@(Model.DaQuaGioKetThuc && Model.DiemDanh.DanhSach.Count > 0 ? null : "disabled")">NVĐT chốt buổi</button>
+            </form>
+            @if (!Model.DaQuaGioKetThuc) { <span class="text-muted small align-self-center">Chưa đến giờ kết thúc (giờ Việt Nam).</span> }
+        }
+    </div>
+    <div class="card shadow-sm">
+        <div class="card-header fw-semibold">Danh sách điểm danh hợp lệ (@Model.DiemDanh.DanhSach.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Mã HV</th><th>Họ tên</th><th>Loại lượt</th><th>Điểm danh</th><th>Điểm làm bài</th><th>Nhận xét</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.DiemDanh.DanhSach)
+                    {
+                        <tr>
+                            <td>@d.MaHocVien</td><td>@d.HoTen</td>
+                            <td>@(d.Loai == LoaiLuotThamDu.Main ? "Lớp chính" : "Học bù")</td>
+                            <td>@(d.CoMat == true ? "Có mặt" : d.CoMat == false ? "Vắng" : "Chưa nhập")</td>
+                            <td>@(d.DiemLamBai?.ToString("0.##") ?? "—")</td>
+                            <td>@d.NhanXet</td>
+                        </tr>
+                    }
+                    @if (Model.DiemDanh.DanhSach.Count == 0) { <tr><td colspan="6" class="text-muted">Chưa có lượt hợp lệ.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

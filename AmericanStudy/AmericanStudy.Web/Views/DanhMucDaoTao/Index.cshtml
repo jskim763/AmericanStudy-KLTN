@@ -1,0 +1,45 @@
+@model List<AmericanStudy.Web.Models.Entities.ChuongTrinh>
+@{
+    ViewData["Title"] = "Chương trình đào tạo";
+}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">Danh mục chương trình đào tạo</h1>
+            <div class="text-muted">Chương trình → Kỹ năng, Trình độ, Thành phần đánh giá</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="BaiHoc" asp-action="Index" class="btn btn-outline-primary">Danh mục bài học</a>
+            <a asp-action="TaoChuongTrinh" class="btn btn-primary">Thêm chương trình</a>
+        </div>
+    </div>
+    @if (TempData["Uc2ThongBao"] is string ok)
+    {
+        <div class="alert alert-success" role="status">@ok</div>
+    }
+    @if (TempData["Uc2Loi"] is string err)
+    {
+        <div class="alert alert-danger" role="alert">@err</div>
+    }
+    <div class="table-responsive shadow-sm rounded-3 border">
+        <table class="table table-striped align-middle mb-0">
+            <thead class="table-light"><tr><th>Mã chương trình</th><th>Tên chương trình</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td><code>@c.MaChuongTrinh</code></td>
+                    <td>@c.TenChuongTrinh</td>
+                    <td class="text-end">
+                        <a asp-action="ChiTiet" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Quản lý danh mục</a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="3" class="text-muted p-4">Chưa có chương trình đào tạo.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

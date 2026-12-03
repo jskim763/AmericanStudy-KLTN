@@ -1,0 +1,18 @@
+@model AmericanStudy.Web.Ui.AsPageHeaderVm
+<div class="as-page-header">
+    <div class="as-page-head-copy">
+        <h1>@Model.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p>@Model.Description</p>
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Section) && !string.IsNullOrWhiteSpace(Model.Current))
+    {
+        <nav class="as-breadcrumb" aria-label="Đường dẫn trang">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            <span aria-hidden="true">/</span><span>@Model.Section</span>
+            <span aria-hidden="true">/</span><span aria-current="page">@Model.Current</span>
+        </nav>
+    }
+</div>

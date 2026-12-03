@@ -1,0 +1,85 @@
+@model AmericanStudy.Web.ViewModels.Uc2DangKySoBuoiVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Đăng ký số buổi";
+    var hv = ViewBag.HocVien as HocVien;
+    var chuongTrinhs = ViewBag.ChuongTrinhs as List<ChuongTrinh> ?? new List<ChuongTrinh>();
+    var hinhThucs = ViewBag.HinhThucLoaiLops as List<HinhThucLoaiLop> ?? new List<HinhThucLoaiLop>();
+}
+<div class="container py-4" style="max-width: 880px">
+    <a asp-action="ChiTiet" asp-route-id="@Model.HocVienId" class="text-decoration-none">← Số buổi học viên</a>
+    <h1 class="h3 my-3">Đăng ký số buổi - Hợp đồng mới</h1>
+    <p class="text-muted">Học viên: <strong>@hv?.MaHocVien - @hv?.HoTen</strong></p>
+    <div class="alert alert-warning">
+        Chỉ đăng ký khi học viên chưa có hợp đồng mở; nếu có hợp đồng cũ thì tất cả phải đã kết thúc trước ngày bắt đầu mới. Đổi chương trình,
+        hình thức hoặc loại lớp của hợp đồng đang có thực hiện tại chức năng Đổi hợp đồng, không thực hiện ở đây.
+        Mã hợp đồng do Sale cung cấp; không nhập giá tiền.
+    </div>
+    <form asp-action="DangKy" method="post" class="card shadow-sm" id="uc2Form">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <input asp-for="HocVienId" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="MaHopDong" class="form-label">Mã hợp đồng *</label>
+                    <input asp-for="MaHopDong" class="form-control" maxlength="30" autocomplete="off" />
+                    <span asp-validation-for="MaHopDong" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="NgayBatDau" class="form-label">Ngày bắt đầu hợp đồng *</label>
+                    <input asp-for="NgayBatDau" type="date" class="form-control" />
+                    <span asp-validation-for="NgayBatDau" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ChuongTrinhId" class="form-label">Chương trình *</label>
+                    <select asp-for="ChuongTrinhId" class="form-select">
+                        <option value="0">-- Chọn chương trình --</option>
+                        @foreach (var ct in chuongTrinhs)
+                        {
+                            <option value="@ct.Id">@ct.MaChuongTrinh - @ct.TenChuongTrinh</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ChuongTrinhId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="HinhThucLoaiLopId" class="form-label">Hình thức và loại lớp *</label>
+                    <select asp-for="HinhThucLoaiLopId" class="form-select">
+                        <option value="0">-- Chọn hình thức / loại --</option>
+                        @foreach (var ht in hinhThucs)
+                        {
+                            <option value="@ht.Id">@(ht.HinhThuc == HinhThucHoc.Online ? "Online" : "Offline") - @(ht.Loai == LoaiLop.Group ? "Nhóm" : "1-1")</option>
+                        }
+                    </select>
+                    <span asp-validation-for="HinhThucLoaiLopId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SoBuoiDangKy" class="form-label">Số buổi đăng ký *</label>
+                    <input asp-for="SoBuoiDangKy" type="number" min="1" max="32767" step="1" class="form-control" />
+                    <span asp-validation-for="SoBuoiDangKy" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="GhiChu" class="form-label">Ghi chú (tùy chọn)</label>
+                    <textarea asp-for="GhiChu" class="form-control" rows="3" maxlength="500"></textarea>
+                    <span asp-validation-for="GhiChu" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Lưu hợp đồng và đăng ký</button>
+                <a asp-action="ChiTiet" asp-route-id="@Model.HocVienId" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (() => {
+        const form = document.getElementById('uc2Form');
+        form?.addEventListener('submit', () => {
+            const button = form.querySelector('button[type="submit"]');
+            if (button && form.checkValidity()) button.disabled = true;
+        });
+    })();
+    </script>
+}

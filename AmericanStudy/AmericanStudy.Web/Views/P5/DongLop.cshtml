@@ -1,0 +1,189 @@
+@model AmericanStudy.Web.ViewModels.P5DongLopTrangVm
+@{
+    ViewData["Title"] = "Xác nhận đóng lớp";
+}
+<div class="container my-4" style="max-width:1000px">
+    <a asp-action="Index" class="text-decoration-none">← Danh sách chuyển / đóng lớp</a>
+    <h2 class="text-primary mt-3">Đối chiếu đóng lớp</h2>
+    <h5>@Model.MaLop <small class="text-muted">(@(Model.LoaiLop == "group" ? "Nhóm" : Model.LoaiLop == "one_on_one" ? "Một kèm một" : Model.LoaiLop))</small></h5>
+    @if (TempData["P5Ok"] is string p5Ok)
+    {
+        <div class="alert alert-success">@p5Ok</div>
+    }
+    @if (TempData["P5Loi"] is string p5Loi)
+    {
+        <div class="alert alert-danger">@p5Loi</div>
+    }
+    @if (Model.TrangThai == "closed")
+    {
+        <div class="alert alert-success">Lớp đã đóng. Bên dưới là lịch sử buổi bị hủy khi đóng lớp và các lượt học bù cần sắp xếp lại.</div>
+    }
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">1. Điều kiện đề xuất và quyền đóng</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Trạng thái lớp</dt><dd class="col-sm-7">@(AsBadge.For(Model.TrangThai).Text)</dd>
+                <dt class="col-sm-5">Ngày bắt đầu</dt><dd class="col-sm-7">@Model.NgayBatDau.ToString("dd/MM/yyyy")</dd>
+                <dt class="col-sm-5">Xác nhận hoàn thành trình độ</dt><dd class="col-sm-7">@(Model.DaXacNhanLenTrinhDo ? "Có" : "Không")</dd>
+                <dt class="col-sm-5">Sĩ số hiện tại</dt><dd class="col-sm-7">@Model.SiSoHienTai</dd>
+                <dt class="col-sm-5">Thành viên chờ ngày vào</dt><dd class="col-sm-7">@Model.SoThanhVienTuongLai</dd>
+                <dt class="col-sm-5">Nằm trong danh sách đề xuất đóng lớp</dt>
+                <dd class="col-sm-7">@(Model.DuocDeXuat ? "Có" : "Không")</dd>
+                @if (Model.DuocDeXuat)
+                {
+                    <dt class="col-sm-5">Lý do đề xuất</dt><dd class="col-sm-7">@Model.LyDoDeXuat</dd>
+                }
+                <dt class="col-sm-5">Đủ điều kiện xác nhận đóng</dt>
+                <dd class="col-sm-7">@(Model.CoTheXacNhan ? "Có" : "Chưa")</dd>
+            </dl>
+            @if (!Model.DuocDeXuat && Model.CoTheXacNhan)
+            {
+                <div class="alert alert-info mb-0">Lớp không thuộc danh sách đề xuất tự động, nhưng đã đáp ứng điều kiện an toàn để <strong>đóng chủ động</strong>. NVĐT vẫn phải kiểm tra kỹ và tích đủ xác nhận ở mục 5.</div>
+            }
+            else if (!Model.CoTheXacNhan && Model.TrangThai != "closed")
+            {
+                <div class="alert alert-warning mb-0">Hiện chưa thể đóng: lớp không hoạt động/đã xóa, còn thành viên hoặc buổi học cần xử lý. Kiểm tra các mục bên dưới.</div>
+            }
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">2. Xử lý học viên trước khi đóng</div>
+        <div class="card-body">
+            @if (Model.ThanhVienCanXuLy.Count == 0)
+            {
+                <p class="text-success mb-0">Không còn thành viên hiện tại hoặc đã xếp vào tương lai. Đã đủ điều kiện về thành viên.</p>
+            }
+            else
+            {
+                <div class="alert alert-warning">Còn @Model.SiSoHienTai học viên hiện tại và @Model.SoThanhVienTuongLai học viên chờ vào. Chuyển hoặc cho học viên rời lớp trước, rồi quay lại tải trang này. Không tự động xóa thành viên.</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped align-middle">
+                        <thead><tr><th>Học viên</th><th>Ngày vào</th><th>Ngày ra</th><th>Hành động</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in Model.ThanhVienCanXuLy)
+                        {
+                            <tr>
+                                <td>@item.MaHocVien – @item.HoTen</td>
+                                <td>@item.NgayVao.ToString("dd/MM/yyyy")</td>
+                                <td>@(item.NgayRa.HasValue ? item.NgayRa.Value.ToString("dd/MM/yyyy") : "Chưa có")</td>
+                                <td><a asp-action="ChuyenLop" asp-route-hocVienId="@item.HocVienId" class="btn btn-outline-primary btn-sm">Chuyển / rời lớp</a></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">3. Buổi học và phân công bị ảnh hưởng</div>
+        <div class="card-body">
+            <dl class="row">
+                <dt class="col-sm-8">Buổi chưa diễn ra sẽ hủy, không lùi lịch</dt><dd class="col-sm-4">@Model.SoBuoiSeHuy</dd>
+                <dt class="col-sm-8">Buổi đã hủy khi đóng lớp (lịch sử)</dt><dd class="col-sm-4">@Model.SoBuoiP5DaHuy</dd>
+                <dt class="col-sm-8">Phân công GV/TA sẽ kết thúc</dt><dd class="col-sm-4">@Model.SoPhanCongSeKetThuc</dd>
+                <dt class="col-sm-8">Buổi đã bắt đầu nhưng chưa chốt (phải xử lý trước)</dt><dd class="col-sm-4">@Model.SoBuoiDaBatDauChuaChot</dd>
+                <dt class="col-sm-8">Buổi bị chốt ở tương lai (phải kiểm tra)</dt><dd class="col-sm-4">@Model.SoBuoiDaChotTrongTuongLai</dd>
+                <dt class="col-sm-8">Buổi định hủy đã có điểm danh (không cho đóng)</dt><dd class="col-sm-4">@Model.SoBuoiCoDiemDanhKhongDuocHuy</dd>
+            </dl>
+            @if (Model.BuoiSeHuy.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>Buổi</th><th>Ngày</th><th>Giờ</th><th>Loại</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in Model.BuoiSeHuy)
+                        {
+                            <tr><td>#@item.BuoiHocId</td><td>@item.Ngay.ToString("dd/MM/yyyy")</td><td>@item.GioBatDau.ToString("HH:mm")</td><td>@item.LoaiBuoi</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.SoBuoiSeHuy > Model.BuoiSeHuy.Count)
+                {
+                    <p class="text-muted small">Hiển thị @Model.BuoiSeHuy.Count / @Model.SoBuoiSeHuy buổi; tất cả vẫn được đối chiếu khi lưu.</p>
+                }
+            }
+            @if (Model.BuoiP5DaHuy.Count > 0)
+            {
+                <h6>Các buổi đã hủy do đóng lớp</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>Buổi</th><th>Ngày</th><th>Giờ</th><th>Loại</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in Model.BuoiP5DaHuy)
+                        {
+                            <tr><td>#@item.BuoiHocId</td><td>@item.Ngay.ToString("dd/MM/yyyy")</td><td>@item.GioBatDau.ToString("HH:mm")</td><td>@item.LoaiBuoi</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">4. Lượt học bù phải xếp lại</div>
+        <div class="card-body">
+            @if (Model.SoLuotHocBuCanXepLai == 0)
+            {
+                <p class="text-muted mb-0">Không có lượt học bù trên các buổi sắp hủy hoặc đã hủy khi đóng lớp.</p>
+            }
+            else
+            {
+                <div class="alert alert-warning">Có <strong>@Model.SoLuotHocBuCanXepLai lượt học bù</strong> trên buổi sắp hủy hoặc đã hủy do đóng lớp. Không xóa lượt: chúng được giữ làm lịch sử nhưng không thể điểm danh; NVĐT phải xếp học bù lại qua chức năng xếp học bù.</div>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>Lượt</th><th>Học viên</th><th>Buổi bị hủy</th><th>Ngày</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in Model.LuotHocBuCanXepLai)
+                        {
+                            <tr><td>#@item.LuotId</td><td>@item.MaHocVien</td><td>#@item.BuoiHocId</td><td>@item.NgayBuoi.ToString("dd/MM/yyyy")</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.SoLuotHocBuCanXepLai > Model.LuotHocBuCanXepLai.Count)
+                {
+                    <p class="text-muted small">Hiển thị @Model.LuotHocBuCanXepLai.Count / @Model.SoLuotHocBuCanXepLai lượt; tất cả sẽ được ghi vào nhật ký đóng lớp.</p>
+                }
+            }
+            <a asp-controller="BuoiHoc" asp-action="Index" class="btn btn-outline-secondary btn-sm">Mở chức năng Xếp học bù</a>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">5. Xác nhận đóng lớp</div>
+        <div class="card-body">
+            @if (Model.CoTheXacNhan)
+            {
+                <form asp-action="XacNhanDongLop" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="LopHocId" value="@Model.LopHocId" />
+                    <input type="hidden" name="NgayDong" value="@Model.NgayDong.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="ChuKyDoiChieu" value="@Model.ChuKyDoiChieu" />
+                    <p class="small text-danger fw-semibold mb-3">Đóng lớp sẽ hủy các buổi chưa diễn ra (không lùi lịch). Lịch sử học viên, buổi đã chốt và lượt học bù được giữ. Ngày đóng là hôm nay: @(Model.NgayDong.ToString("dd/MM/yyyy")).</p>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="XacNhanDaXuLyThanhVien" value="true" id="xnThanhVien" required />
+                        <label class="form-check-label" for="xnThanhVien">Đã kiểm tra: không còn thành viên hiện tại hoặc chờ ngày vào.</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="XacNhanHuyKhongLuiLich" value="true" id="xnBuoi" required />
+                        <label class="form-check-label" for="xnBuoi">Đồng ý hủy @Model.SoBuoiSeHuy buổi chưa diễn ra, không lùi lịch và kết thúc phân công.</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="XacNhanLuuHocBuDeXepLai" value="true" id="xnHocBu" required />
+                        <label class="form-check-label" for="xnHocBu">Đã xem @Model.SoLuotHocBuCanXepLai lượt học bù ảnh hưởng; giữ lịch sử để xếp lại khi cần.</label>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="XacNhanDongLop" value="true" id="xnDongLop" required />
+                        <label class="form-check-label fw-semibold" for="xnDongLop">Tôi xác nhận đóng lớp @Model.MaLop vào @Model.NgayDong.ToString("dd/MM/yyyy").</label>
+                    </div>
+                    <button type="submit" class="btn btn-danger">Xác nhận đóng lớp</button>
+                </form>
+            }
+            else
+            {
+                <div class="alert alert-warning mb-0">Chưa thể đóng lớp. Hoàn tất các mục cần xử lý phía trên, rồi tải lại trang.</div>
+            }
+        </div>
+    </div>
+</div>

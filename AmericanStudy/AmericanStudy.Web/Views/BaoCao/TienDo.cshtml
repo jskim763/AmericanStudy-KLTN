@@ -1,0 +1,127 @@
+﻿@model AmericanStudy.Web.ViewModels.Uc6TienDoV12Vm
+@using AmericanStudy.Web.ViewModels
+@using System.Linq
+@{
+    ViewData["Title"] = "Báo cáo tiến độ và kết quả";
+    var report = Model.Bang;
+    var f = report.Loc;
+    var staff = User.IsInRole("staff");
+    Func<string, string> tabUrl = tab => Url.Action("TienDo", "BaoCao", new {
+        NhomTienDo = tab, f.ChuongTrinhId, f.TrinhDoId, f.TuKhoa,
+        f.TuNgayVn, f.DenNgayVn, f.ChiCuaToi,
+        f.NguoiPhuTrachId, BoLocDaGui = true
+    }) ?? "#";
+    var tabs = new[] {
+        (Key: "thuong", Label: "Beginner / Intermediate", Count: Model.HocViens.Count(x => !x.LaAdvanced)),
+        (Key: "advanced", Label: "Advanced", Count: Model.HocViens.Count(x => x.LaAdvanced)),
+        (Key: "tong_hop", Label: "Hoàn thành trình độ", Count: Model.TongHops.Count)
+    };
+}
+<div class="container-fluid my-4" style="max-width: 1400px">
+    <h2 class="text-primary h3">Báo cáo tiến độ và kết quả</h2>
+    <partial name="_BoLoc" model="@(new Uc6BoLocViewVm {
+        Loc = f, ChuongTrinhs = report.ChuongTrinhs, TrinhDos = report.TrinhDos,
+        HanhDong = "TienDo", HanhDongCsv = "CsvTienDo", CoNgay = true,
+        LaStaff = staff, Nhom = Model.Nhom,
+        NhanVienPhuTrachs = Model.NhanVienPhuTrachs })" />
+    @if (report.Loi != null) { <div class="alert alert-danger">@report.Loi</div> }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-3 g-2 mb-3 uc6-no-print">
+            @foreach (var t in tabs)
+            {
+                <div class="col"><a href="@tabUrl(t.Key)"
+                    class="card card-body text-decoration-none text-body @(Model.Nhom == t.Key ? "border-primary border-2" : "")">
+                    <span class="small text-muted">@t.Label</span><strong class="text-primary fs-5">@t.Count</strong>
+                </a></div>
+            }
+        </div>
+        @if (report.CatGioiHan) { <div class="alert alert-warning">Đã giới hạn @report.GioiHan dòng kỹ năng gốc; tỷ lệ và số học viên có thể chưa đầy đủ. Đối chiếu bộ lọc hẹp hơn.</div> }
+        @if (Model.Nhom == "tong_hop")
+        {
+            <h3 class="h5">Tỷ lệ hoàn thành theo lớp và trình độ</h3>
+            <div class="table-responsive"><table class="table table-sm table-bordered table-striped align-middle">
+                <thead class="table-light"><tr><th>Chương trình / trình độ</th><th>Lớp</th><th>Học viên</th><th>Đủ điều kiện</th><th>Tỷ lệ hoàn thành</th><th>Chuyên cần trung bình trong kỳ</th></tr></thead>
+                <tbody>
+                @foreach (var x in Model.TongHops)
+                {
+                    <tr><td>@x.ChuongTrinh / @x.TrinhDo</td>
+                        <td>@if (staff) { <a asp-controller="P4" asp-action="ChiTiet" asp-route-lopHocId="@x.LopHocId">@x.MaLop</a> } else { @x.MaLop }</td>
+                        <td>@x.SoHocVien</td><td>@(x.SoDuDieuKien?.ToString() ?? "—")</td>
+                        <td>@Uc6Nhan.PhanTram(x.TyLeHoanThanh)</td>
+                        <td>@Uc6Nhan.PhanTram(x.ChuyenCanTrungBinh)</td></tr>
+                }
+                @if (Model.TongHops.Count == 0) { <tr><td colspan="6" class="text-muted">Không có dữ liệu trong bộ lọc.</td></tr> }
+                </tbody>
+            </table></div>
+            <p class="small text-muted">“Đủ điều kiện” lấy trực tiếp từ điều kiện đủ số buổi theo từng kỹ năng cho Beginner/Intermediate. Advanced không có tiêu chí đủ 15 bài cố định nên hiển thị “—”. Khi chưa đủ dữ liệu tiến độ, không tự hiển thị 0%.</p>
+        }
+        else if (Model.Nhom == "advanced")
+        {
+            <h3 class="h5">Tiến độ Advanced</h3>
+            <div class="table-responsive"><table class="table table-sm table-bordered table-striped align-middle">
+                <thead class="table-light"><tr><th>Học viên</th><th>Lớp tính tiến độ</th><th>Trình độ</th><th>Lượt có mặt hợp lệ tích lũy</th><th>Chuyên cần trong kỳ</th><th>Đầu vào / cuối khóa</th></tr></thead>
+                <tbody>
+                @foreach (var x in Model.DangXem)
+                {
+                    <tr>
+                        <td><strong>@x.MaHocVien</strong><div class="small">@x.HoTen</div>
+                            <details class="small mt-1"><summary>Xem từng kỹ năng</summary>
+                                @if (x.KhongCoDuLieuP4) { <span>— Không có dữ liệu tiến độ; cần đối chiếu.</span> }
+                                else { @foreach (var k in x.KyNangs) { <div>@k.KyNang: @k.LuotCoMatHopLe lượt (chính @k.LuotChinh, bù @k.LuotHocBu)</div> } }
+                                @if (staff) { <a asp-controller="P4" asp-action="TienDoHocVien" asp-route-lopHocId="@x.LopHocId" asp-route-hocVienId="@x.HocVienId">Xem tiến độ</a> }
+                            </details>
+                        </td>
+                        <td>@x.MaLop</td><td>@x.TrinhDo</td>
+                        <td>@(x.KhongCoDuLieuP4 ? "—" : x.LuotCoMatHopLe.ToString())</td>
+                        <td>@Uc6Nhan.PhanTram(x.ChuyenCan)</td>
+                        <td>@x.DiemDauVao / @x.DiemCuoiKhoa</td>
+                    </tr>
+                }
+                @if (!Model.DangXem.Any()) { <tr><td colspan="6" class="text-muted">Không có học viên Advanced phù hợp.</td></tr> }
+                </tbody>
+            </table></div>
+            <p class="small text-muted">Advanced không có danh mục 15 bài: không gán 0%, không kiểm “đủ 15 bài”. Chỉ số hợp lệ hiện là <strong>tích lũy trong lớp</strong>, chưa tách riêng từng khóa Advanced 15 buổi; chuyên cần là trong kỳ lọc.</p>
+        }
+        else
+        {
+            <h3 class="h5">Tiến độ Beginner / Intermediate theo học viên</h3>
+            <div class="table-responsive"><table class="table table-sm table-bordered table-striped align-middle">
+                <thead class="table-light"><tr><th>Học viên</th><th>Lớp tính tiến độ</th><th>Trình độ</th><th>Kỹ năng 1</th><th>Kỹ năng 2</th><th>Đủ điều kiện</th><th>Chuyên cần kỳ</th><th>Đầu vào / cuối khóa</th></tr></thead>
+                <tbody>
+                @foreach (var x in Model.DangXem)
+                {
+                    <tr>
+                        <td><strong>@x.MaHocVien</strong><div class="small">@x.HoTen</div>
+                            <details class="small mt-1"><summary>Chi tiết kỹ năng</summary>
+                                @if (x.KhongCoDuLieuP4) { <div>— Không có dữ liệu tiến độ; cần đối chiếu.</div> }
+                                else
+                                {
+                                    @foreach (var k in x.KyNangs)
+                                    {
+                                        <div><strong>@k.KyNang:</strong> @k.LuotCoMatHopLe lượt hợp lệ; chính/bù @k.LuotChinh/@k.LuotHocBu; bài có mặt @k.BaiDaHoc/@k.BaiTrongDanhMuc; bài chưa có mặt @k.BaiConThieu</div>
+                                    }
+                                }
+                                @if (staff) { <a asp-controller="P4" asp-action="TienDoHocVien" asp-route-lopHocId="@x.LopHocId" asp-route-hocVienId="@x.HocVienId">Xem tiến độ</a> }
+                            </details>
+                        </td>
+                        <td>@x.MaLop</td><td>@x.TrinhDo</td>
+                        <td>@if (x.KhongCoDuLieuP4) { <span>— / cần đối chiếu</span> } else { @foreach (var k in x.KyNangs.Take(1)) { <div class="small">@k.KyNang</div><strong>@k.LuotCoMatHopLe/15</strong> } }</td>
+                        <td>@if (x.KhongCoDuLieuP4) { <span>—</span> } else { @foreach (var k in x.KyNangs.Skip(1)) { <div class="small">@k.KyNang</div><strong>@k.LuotCoMatHopLe/15</strong> } }</td>
+                        <td>@(x.KhongCoDuLieuP4 ? "—" : x.Du15MoiKyNang ? "Có" : "Chưa")</td>
+                        <td>@Uc6Nhan.PhanTram(x.ChuyenCan)</td>
+                        <td>@x.DiemDauVao / @x.DiemCuoiKhoa</td>
+                    </tr>
+                }
+                @if (!Model.DangXem.Any()) { <tr><td colspan="8" class="text-muted">Không có học viên Beginner/Intermediate phù hợp.</td></tr> }
+                </tbody>
+            </table></div>
+            <p class="small text-muted">Kỹ năng bổ sung (nếu có) được liệt kê đầy đủ trong mục “Chi tiết kỹ năng”. Lượt hợp lệ và bài chưa có mặt lấy từ dữ liệu tiến độ; không dùng tỷ lệ hoàn thành của Advanced.</p>
+        }
+    }
+</div>
+<style media="print">
+    @@page { size: A4 landscape; margin: 10mm; }
+    .uc6-no-print, header, nav, footer { display: none !important; }
+    body { color: #000; } table { font-size: 8.5pt; }
+</style>

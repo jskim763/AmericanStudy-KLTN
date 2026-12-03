@@ -1,0 +1,366 @@
+
+@model IEnumerable<AmericanStudy.Web.Models.Entities.LopHoc>
+@using System.Collections.Generic
+@using System.Linq
+@using AmericanStudy.Web.Models.Entities
+
+@{
+    ViewData["Title"] = "Danh sách lớp học";
+
+    var danhSach = Model?.ToList() ?? new List<LopHoc>();
+    int soHoatDong = danhSach.Count(
+        x => x.TrangThai == TrangThaiLopHoc.Active);
+    int soDaDong = danhSach.Count(
+        x => x.TrangThai == TrangThaiLopHoc.Closed);
+
+    string? thongBao = TempData["ThongBao"] as string;
+}
+
+<div class="container py-4 mb-5">
+
+    <!-- TIEU DE VA NUT TAO LOP -->
+    <div class="d-flex justify-content-between
+                align-items-start flex-wrap gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold text-primary mb-2">
+                Danh sách lớp học
+            </h2>
+        </div>
+
+        <a asp-controller="LopHoc"
+           asp-action="TaoMoi"
+           class="btn btn-primary">
+            + Tạo lớp học
+        </a>
+
+    </div>
+
+    <!-- THONG BAO THANH CONG -->
+    @if (!string.IsNullOrWhiteSpace(thongBao))
+    {
+        <div class="alert alert-success" role="alert">
+            @thongBao
+        </div>
+    }
+
+    <!-- THONG KE NHANH -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">
+                        Tổng số lớp
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        @danhSach.Count
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">
+                        Đang hoạt động
+                    </div>
+                    <div class="fs-3 fw-bold text-success">
+                        @soHoatDong
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">
+                        Đã đóng
+                    </div>
+                    <div class="fs-3 fw-bold text-secondary">
+                        @soDaDong
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DANH SACH LOP -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-semibold mb-0">
+                Các lớp học
+            </h5>
+        </div>
+
+        <div class="card-body p-3 p-md-4">
+
+            @if (danhSach.Count == 0)
+            {
+                <!-- CHUA CO DU LIEU -->
+                <div class="text-center py-5">
+
+                    <h5 class="fw-semibold">
+                        Chưa có lớp học nào
+                    </h5>
+
+                    <p class="text-muted">
+                        Dữ liệu lớp học hiện đang trống.
+                        Bạn có thể bắt đầu bằng cách tạo lớp mới.
+                    </p>
+
+                    <a asp-controller="LopHoc"
+                       asp-action="TaoMoi"
+                       class="btn btn-primary">
+                        + Tạo lớp học đầu tiên
+                    </a>
+
+                </div>
+            }
+            else
+            {
+                <!-- TIM KIEM VA LOC -->
+                <div class="row g-3 mb-3">
+
+                    <div class="col-md-8">
+
+                        <label for="timLopHoc"
+                               class="form-label fw-semibold">
+                            Tìm kiếm lớp học
+                        </label>
+
+                        <input type="search"
+                               id="timLopHoc"
+                               class="form-control"
+                               placeholder="Nhập mã lớp, trình độ hoặc hình thức..."
+                               autocomplete="off" />
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <label for="locTrangThai"
+                               class="form-label fw-semibold">
+                            Trạng thái
+                        </label>
+
+                        <select id="locTrangThai"
+                                class="form-select">
+
+                            <option value="">
+                                Tất cả trạng thái
+                            </option>
+
+                            <option value="active">
+                                Đang hoạt động
+                            </option>
+
+                            <option value="closed">
+                                Đã đóng
+                            </option>
+
+                        </select>
+
+                    </div>
+                </div>
+
+                <!-- BANG DU LIEU -->
+                <div class="table-responsive">
+
+                    <table class="table table-hover
+                                  align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">STT</th>
+                                <th scope="col">Mã lớp</th>
+                                <th scope="col">Trình độ</th>
+                                <th scope="col">Hình thức</th>
+                                <th scope="col">Loại lớp</th>
+                                <th scope="col">
+                                    Ngày bắt đầu
+                                </th>
+                                <th scope="col">
+                                    Trạng thái
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="bangLopHoc">
+
+                            @for (int i = 0;
+                                  i < danhSach.Count;
+                                  i++)
+                            {
+                                var lop = danhSach[i];
+                                
+var tenTrinhDo = lop.TrinhDo == null
+    ? $"Trình độ ID {lop.TrinhDoId}"
+    : $"{lop.TrinhDo.ChuongTrinh?.TenChuongTrinh ?? "Chưa rõ chương trình"} - {lop.TrinhDo.TenTrinhDo}";
+
+                                var hinhThuc = lop.HinhThucLoaiLop == null
+                                    ? $"Hình thức ID {lop.HinhThucLoaiLopId}"
+                                    : (lop.HinhThucLoaiLop.HinhThuc == "online" ? "Trực tuyến" : "Trực tiếp");
+                                var loaiLop = lop.HinhThucLoaiLop == null
+                                    ? $"Loại lớp ID {lop.HinhThucLoaiLopId}"
+                                    : (lop.HinhThucLoaiLop.Loai == "group" ? "Nhóm" : "1–1");
+
+                                var noiDungTimKiem =
+                                    $"{lop.MaLop} {tenTrinhDo} {hinhThuc} – {loaiLop}";
+
+                                <tr data-trang-thai="@lop.TrangThai"
+                                    data-tim-kiem="@noiDungTimKiem">
+
+                                    <td>@(i + 1)</td>
+
+                                    <td class="fw-semibold">
+                                        @lop.MaLop
+                                    </td>
+
+                                    <td>
+                                        @tenTrinhDo
+                                    </td>
+
+                                    <td>@hinhThuc</td>
+                                    <td>@loaiLop</td>
+
+                                    <td>
+                                        @lop.NgayBatDau.ToString("dd/MM/yyyy")
+                                    </td>
+
+                                    <td>
+                                        @if (lop.TrangThai ==
+                                             TrangThaiLopHoc.Active)
+                                        {
+                                            <span class="badge text-bg-success">
+                                                Đang hoạt động
+                                            </span>
+                                        }
+                                        else if (lop.TrangThai ==
+                                                  TrangThaiLopHoc.Closed)
+                                        {
+                                            <span class="badge text-bg-secondary">
+                                                Đã đóng
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-light">
+                                                @(AsBadge.For(Convert.ToString(lop.TrangThai)).Text)
+                                            </span>
+                                        }
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+                    </table>
+
+                </div>
+
+                <div id="khongCoKetQua"
+                     class="alert alert-info mt-3 d-none">
+
+                    Không có lớp học phù hợp
+                    với điều kiện tìm kiếm.
+
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">
+                    Danh sách được lấy từ SQL Server.
+                    Các lớp đã xóa mềm không hiển thị.
+                </p>
+            }
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const timLop =
+                document.getElementById("timLopHoc");
+
+            const locTrangThai =
+                document.getElementById("locTrangThai");
+
+            const bang =
+                document.getElementById("bangLopHoc");
+
+            const thongBaoTrong =
+                document.getElementById("khongCoKetQua");
+
+            if (!timLop || !locTrangThai ||
+                !bang || !thongBaoTrong) {
+                return;
+            }
+
+            const cacDong = Array.from(
+                bang.querySelectorAll("tr")
+            );
+
+            function locDanhSach() {
+
+                const tuKhoa = timLop.value
+                    .trim()
+                    .toLocaleLowerCase("vi");
+
+                const trangThai = locTrangThai.value;
+
+                let soDongHienThi = 0;
+
+                cacDong.forEach(function (dong) {
+
+                    const noiDung =
+                        (dong.dataset.timKiem || "")
+                        .toLocaleLowerCase("vi");
+
+                    const trangThaiLop =
+                        dong.dataset.trangThai || "";
+
+                    const dungTuKhoa =
+                        noiDung.includes(tuKhoa);
+
+                    const dungTrangThai =
+                        !trangThai ||
+                        trangThaiLop === trangThai;
+
+                    const hienThi =
+                        dungTuKhoa && dungTrangThai;
+
+                    dong.classList.toggle(
+                        "d-none",
+                        !hienThi
+                    );
+
+                    if (hienThi) {
+                        soDongHienThi++;
+                    }
+                });
+
+                thongBaoTrong.classList.toggle(
+                    "d-none",
+                    soDongHienThi > 0
+                );
+            }
+
+            timLop.addEventListener(
+                "input",
+                locDanhSach
+            );
+
+            locTrangThai.addEventListener(
+                "change",
+                locDanhSach
+            );
+        });
+    </script>
+}

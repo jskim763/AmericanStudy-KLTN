@@ -1,0 +1,183 @@
+@model AmericanStudy.Web.ViewModels.P4MoKhoaAdvancedVm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Mở khóa Advanced tiếp theo";
+}
+<div class="container my-4" style="max-width:1050px">
+    <a asp-action="ChiTiet" asp-route-lopHocId="@Model.LopHocId" class="text-decoration-none">← Chi tiết lớp</a>
+    <h2 class="text-primary mt-3">Mở khóa Advanced tiếp theo</h2>
+    <h5>@Model.MaLop – @Model.TenTrinhDo</h5>
+
+    @if (TempData["P4Loi"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+    <div class="alert alert-info">
+        <strong>Advanced là trình độ cuối.</strong> Mở khóa mới chỉ cập nhật ca/giáo viên từ ngày bắt đầu khóa mới,
+        sinh <strong>15 buổi Theo lịch cho từng kỹ năng</strong> trong <strong>chính lớp này</strong>.
+        Không tạo lớp mới, không chuyển học viên, không sửa ngày/giờ các buổi khóa trước.
+        Điểm cuối khóa được ghi tại màn hình Đánh giá; ngày chốt danh sách chưa có trường lưu riêng nên nhân viên cần xác nhận thủ công.
+    </div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">1. Đối chiếu khóa cũ</div>
+        <div class="card-body">
+            <p>Ngày đối chiếu: <strong>@Model.NgayDoiChieu.ToString("dd/MM/yyyy")</strong>.
+               Số khóa đã hoàn tất (ước tính theo nhóm 15 buổi): <strong>@Model.SoKhoaDaHoanTat</strong>.
+               Buổi Theo lịch cuối cùng: <strong>@(Model.NgayBuoiTheoLichCuoi?.ToString("dd/MM/yyyy") ?? "Chưa có")</strong>.</p>
+            <p>Ngày sớm nhất có thể mở khóa mới: <strong>@Model.NgayBatDauSomNhat.ToString("dd/MM/yyyy")</strong>.</p>
+            <div class="table-responsive">
+                <table class="table table-striped table-sm mb-0">
+                    <thead><tr><th>Kỹ năng</th><th>Đã chốt & đã diễn ra</th><th>Đã hủy</th><th>Chưa chốt</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in Model.CacCa)
+                    {
+                        <tr><td>@c.TenKyNang</td><td>@c.DaChotDaDienRa</td><td>@c.DaHuy</td><td>@c.ChuaChot</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.CanhBaoDoiChieu.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <strong>Cảnh báo tiến độ (Q13 – không phải điều kiện chặn):</strong>
+            <ul class="mb-0">
+                @foreach (var warning in Model.CanhBaoDoiChieu)
+                {
+                    <li>@warning</li>
+                }
+            </ul>
+        </div>
+    }
+    @if (!Model.DuDieuKien)
+    {
+        <div class="alert alert-warning">
+            <strong>Chưa được mở khóa:</strong>
+            <ul class="mb-0">
+                @foreach (var reason in Model.LyDoChuaTheMo)
+                {
+                    <li>@reason</li>
+                }
+            </ul>
+        </div>
+    }
+    else
+    {
+        <form asp-action="XacNhanMoKhoaAdvanced" method="post" asp-antiforgery="true">
+            <input type="hidden" asp-for="LopHocId" />
+            <input type="hidden" asp-for="ChuKyDoiChieu" />
+            <input type="hidden" asp-for="ChuKyCanhBao" />
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">2. Chọn ngày, ca học, giảng viên khóa mới</div>
+                <div class="card-body">
+                    <label asp-for="NgayBatDauKhoaMoi" class="form-label fw-semibold">Ngày bắt đầu khóa mới (giờ Việt Nam)</label>
+                    <input asp-for="NgayBatDauKhoaMoi" type="date" class="form-control mb-3"
+                           min="@Model.NgayBatDauSomNhat.ToString("yyyy-MM-dd")" required />
+                    <p class="text-muted small">Mỗi kỹ năng sinh đúng 15 buổi, buổi đầu là thứ đã chọn đầu tiên từ ngày này.
+                        Giờ và GV của những buổi cũ không thay đổi. Buổi Offline mới chưa gán phòng (Lễ tân xếp sau).</p>
+                    @for (int i = 0; i < Model.CacCa.Count; i++)
+                    {
+                        var c = Model.CacCa[i];
+                        <input type="hidden" asp-for="CacCa[i].KyNangId" />
+                        <div class="border rounded p-3 mb-3">
+                            <h6>@c.TenKyNang</h6>
+                            <div class="row g-3">
+                                <div class="col-md-2">
+                                    <label asp-for="CacCa[i].Thu" class="form-label">Thứ</label>
+                                    <select asp-for="CacCa[i].Thu" class="form-select" required>
+                                        @for (byte thu = 2; thu <= 8; thu++)
+                                        {
+                                            <option value="@thu">@(thu == 8 ? "Chủ nhật" : "Thứ " + thu)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label asp-for="CacCa[i].GioBatDau" class="form-label">Giờ bắt đầu</label>
+                                    <input asp-for="CacCa[i].GioBatDau" type="time" class="form-control" required />
+                                </div>
+                                <div class="col-md-3">
+                                    <label asp-for="CacCa[i].GioKetThuc" class="form-label">Giờ kết thúc</label>
+                                    <input asp-for="CacCa[i].GioKetThuc" type="time" class="form-control" required />
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="CacCa[i].GiangVienId" class="form-label">GV đúng chuyên môn</label>
+                                    <select asp-for="CacCa[i].GiangVienId"
+                                            asp-items="@(new SelectList(c.GiaoViens, "Id", "HoTen", c.GiangVienId))"
+                                            class="form-select" required>
+                                        <option value="0">-- Chọn giảng viên --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="CacCa[i].TroGiangId" class="form-label">Trợ giảng (không bắt buộc)</label>
+                                    <select asp-for="CacCa[i].TroGiangId"
+                                            asp-items="@(new SelectList(c.TroGiangs, "Id", "HoTen", c.TroGiangId))"
+                                            class="form-select">
+                                        <option value="">-- Không có trợ giảng --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">3. Xác nhận của nhân viên đào tạo</div>
+                <div class="card-body">
+                    <div class="form-check mb-3">
+                        <input asp-for="DaHoanTatChotDanhSach" class="form-check-input" required />
+                        <label asp-for="DaHoanTatChotDanhSach" class="form-check-label">
+                            Tôi đã xử lý giai đoạn kiểm tra cuối khóa/chốt danh sách; học viên không học tiếp đã được xử lý ở chức năng cảnh báo hoặc trạng thái học viên.
+                        </label>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input asp-for="DaKiemTraGiangVienVaLich" class="form-check-input" required />
+                        <label asp-for="DaKiemTraGiangVienVaLich" class="form-check-label">
+                            Tôi đã đối chiếu lịch GV/TA, ca mới và hiểu rằng hệ thống sẽ sinh nguyên khối 15 buổi cho mỗi kỹ năng.
+                        </label>
+                    </div>
+                    <div class="alert alert-secondary small">
+                        <strong>Bước bắt buộc:</strong> bấm <em>Xem trước cảnh báo</em> theo đúng ca/GV/ngày đã chọn.
+                        Nếu đổi bất kỳ lựa chọn nào hoặc dữ liệu lịch rảnh thay đổi thì phải xem trước lại.
+                        Xem trước chỉ đọc và không sinh buổi.
+                    </div>
+                    <button type="submit" formaction="@Url.Action("XemTruocMoKhoaAdvanced", "P4")"
+                            class="btn btn-outline-primary me-2">1. Xem trước điều kiện và cảnh báo</button>
+                    @if (Model.DaXemTruocCanhBao)
+                    {
+                        <div class="alert @(Model.CanhBaoCanXacNhan.Count > 0 ? "alert-warning" : "alert-success") mt-3">
+                            <strong>Đã xem trước:</strong>
+                            @if (Model.CanhBaoCanXacNhan.Count == 0)
+                            {
+                                <span>Không có cảnh báo về lịch rảnh/tiến độ từ dữ liệu hiện có.</span>
+                            }
+                            else
+                            {
+                                <span>Các điểm cần NVĐT đối chiếu; không chặn tự động:</span>
+                                <ul class="mt-2 mb-0">
+                                    @foreach (var warning in Model.CanhBaoCanXacNhan)
+                                    {
+                                        <li>@warning</li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                        @if (Model.CanhBaoCanXacNhan.Count > 0)
+                        {
+                            <div class="form-check mb-3">
+                                <input asp-for="DaXacNhanCanhBao" class="form-check-input" />
+                                <label asp-for="DaXacNhanCanhBao" class="form-check-label">
+                                    Tôi đã xem các cảnh báo về lịch rảnh/tiến độ và đồng ý tiếp tục.
+                                    Lịch rảnh học viên không khớp sẽ được xử lý riêng (cập nhật lịch hoặc chuyển lớp), không tự chuyển lớp.
+                                </label>
+                            </div>
+                        }
+                        <button type="submit" class="btn btn-primary">2. Xác nhận mở khóa Advanced tiếp theo</button>
+                    }
+                    <a asp-action="ChiTiet" asp-route-lopHocId="@Model.LopHocId" class="btn btn-outline-secondary ms-2">Quay lại</a>
+                </div>
+            </div>
+        </form>
+    }
+</div>

@@ -1,0 +1,164 @@
+@model AmericanStudy.Web.ViewModels.P4XuLyHocVienVm
+@using AmericanStudy.Web.ViewModels
+@{
+    ViewData["Title"] = "Xử lý từng học viên";
+}
+<div class="container my-4" style="max-width:1100px">
+    <a asp-controller="P4" asp-action="ChiTiet" asp-route-lopHocId="@Model.LopCuId" class="text-decoration-none">← Trở lại lớp @Model.MaLopCu</a>
+    <h2 class="text-primary mt-3">Xử lý lên trình độ từng học viên</h2>
+    <p><strong>@Model.MaHocVien – @Model.HoTen</strong></p>
+    <p class="text-muted">Lớp cũ: @Model.MaLopCu · @Model.TenTrinhDoCu → @Model.TenTrinhDoMoi · Ngày xử lý: @Model.NgayXuLy.ToString("dd/MM/yyyy")</p>
+    @if (TempData["P4Loi"] != null)
+    {
+        <div class="alert alert-danger">@TempData["P4Loi"]</div>
+    }
+    <div class="alert alert-info">
+        Chỉ sử dụng sau khi lớp cũ đã được xác nhận hoàn thành và đã tạo lớp trình độ tiếp theo kèm lịch, giảng viên.
+        <strong>Mỗi lần chỉ xử lý một học viên.</strong> Không tự tạo lớp, không tự xếp học bù và không tự đóng lớp cũ.
+    </div>
+    @if (!Model.DuocXuLy)
+    {
+        <div class="alert alert-warning">
+            <strong>Chưa mở thao tác ghi:</strong>
+            <ul class="mb-0">
+            @foreach (var item in Model.LyDoTamDung)
+            {
+                <li>@item</li>
+            }
+            </ul>
+        </div>
+    }
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">1. Đối chiếu bài học khác nhau theo kỹ năng</div>
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead><tr><th>Kỹ năng</th><th>Lượt Có mặt hợp lệ</th><th>Bài khác nhau</th><th>Bài thiếu</th></tr></thead>
+                <tbody>
+                @foreach (var k in Model.KyNangs)
+                {
+                    <tr><td>@k.TenKyNang</td><td>@k.SoLuotCoMatHopLe</td>
+                        <td>@k.SoBaiDaCoMat / @k.SoBaiTrongDanhMuc</td>
+                        <td>@k.BaiChuaCoMat.Count</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body">
+            @if (Model.Du15BaiMoiKyNang)
+            {
+                <p class="text-success mb-0">Đủ 15 bài khác nhau theo mọi kỹ năng: chỉ dùng nhánh <strong>Đủ bài</strong>.</p>
+            }
+            else
+            {
+                <p class="text-warning mb-2">Còn <strong>@Model.SoBaiThieu bài</strong>: phải chọn phương án lên trình độ và bù bài hoặc ở lại trình độ cũ theo quyết định của học viên.</p>
+                @foreach (var k in Model.KyNangs.Where(k => k.BaiChuaCoMat.Count > 0))
+                {
+                    <p class="small mb-1"><strong>@k.TenKyNang:</strong> @string.Join(", ", k.BaiChuaCoMat.Select(x => $"bài {x.SoThuTu}"))</p>
+                }
+                <p class="small text-muted mb-0">Với lớp nhóm, xếp học bù từng bài ở lớp trình độ cũ. Với lớp 1-1, tạo buổi bổ sung ở lớp trình độ mới. Trường hợp chưa đủ điều kiện, tiếp tục trình độ cũ ở lớp khác.</p>
+            }
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">2. Lớp đích đã tạo trước đó</div>
+        <div class="card-body">
+            <p class="mb-2">Lớp trình độ <strong>@Model.TenTrinhDoMoi</strong>:</p>
+            @if (Model.LopTrinhDoMoi.Count == 0)
+            {
+                <div class="alert alert-warning">Chưa tìm được lớp trình độ mới. Phải tạo lớp mới trước khi xử lý.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered"><thead><tr><th>Lớp</th><th>Ngày vào</th><th>Sĩ số</th><th>Buổi còn</th><th>Kết quả</th></tr></thead>
+                        <tbody>
+                        @foreach (var l in Model.LopTrinhDoMoi)
+                        {
+                            <tr><td>@l.MaLop</td><td>@l.NgayVao.ToString("dd/MM/yyyy")</td>
+                                <td>@l.SiSoLucVao / @l.SucChua</td><td>@l.BuoiChuaChot</td>
+                                <td>@(l.DuDieuKien ? "Phù hợp" : string.Join("; ", l.LyDoKhongDat))</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <p class="mb-2 mt-3">Lớp khác cùng trình độ cũ <strong>@Model.TenTrinhDoCu</strong> (chỉ khi giữ trình độ cũ):</p>
+            @if (Model.LopTrinhDoCu.Count == 0)
+            {
+                <p class="text-muted">Không tìm thấy lớp tiếp tục trình độ cũ.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered"><thead><tr><th>Lớp</th><th>Ngày vào</th><th>Sĩ số</th><th>Kết quả</th></tr></thead>
+                        <tbody>
+                        @foreach (var l in Model.LopTrinhDoCu)
+                        {
+                            <tr><td>@l.MaLop</td><td>@l.NgayVao.ToString("dd/MM/yyyy")</td>
+                                <td>@l.SiSoLucVao / @l.SucChua</td>
+                                <td>@(l.DuDieuKien ? "Phù hợp" : string.Join("; ", l.LyDoKhongDat))</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    @if (Model.DuocXuLy)
+    {
+        <div class="card mb-3 border-primary">
+            <div class="card-header fw-semibold">3. NVĐT xác nhận quyết định (có ghi CSDL Test)</div>
+            <div class="card-body">
+                <form asp-action="XacNhanXuLyHocVien" method="post" asp-antiforgery="true">
+                    <input type="hidden" name="LopCuId" value="@Model.LopCuId" />
+                    <input type="hidden" name="HocVienId" value="@Model.HocVienId" />
+                    <input type="hidden" name="ThanhVienLopCuId" value="@Model.ThanhVienLopCuId" />
+                    <input type="hidden" name="NgayXuLy" value="@Model.NgayXuLy.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="ChuKyDoiChieu" value="@Model.ChuKyDoiChieu" />
+                    <div class="mb-3">
+                        <label for="nhanh" class="form-label fw-semibold">Quyết định của học viên / NVĐT</label>
+                        <select id="nhanh" name="Nhanh" class="form-select" required>
+                            <option value="">-- Chọn đúng nhánh --</option>
+                            @if (Model.Du15BaiMoiKyNang)
+                            {
+                                <option value="@P4NhanhXuLy.DuBai">Đủ 15 bài mỗi kỹ năng – lên trình độ mới</option>
+                            }
+                            else
+                            {
+                                <option value="@P4NhanhXuLy.LenVaBu">Lên trình độ và bù từng bài cũ (bắt buộc chọn lớp mới)</option>
+                                <option value="@P4NhanhXuLy.OTrinhDoCu">Giữ trình độ cũ, chuyển sang lớp khác</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="lopDich" class="form-label fw-semibold">Lớp đích</label>
+                        <select id="lopDich" name="LopDichId" class="form-select">
+                            <option value="">Chưa có lớp phù hợp (chỉ khi đủ bài hoặc giữ trình độ cũ và không có lớp khả dụng)</option>
+                            @foreach (var l in Model.LopTrinhDoMoi.Where(l => l.DuDieuKien))
+                            {
+                                <option value="@l.LopHocId">LÊN @Model.TenTrinhDoMoi – @l.MaLop (vào @l.NgayVao.ToString("dd/MM/yyyy"))</option>
+                            }
+                            @foreach (var l in Model.LopTrinhDoCu.Where(l => l.DuDieuKien))
+                            {
+                                <option value="@l.LopHocId">GIỮ @Model.TenTrinhDoCu – @l.MaLop (vào @l.NgayVao.ToString("dd/MM/yyyy"))</option>
+                            }
+                        </select>
+                        <div class="form-text">Chọn lớp khớp nhánh. Máy chủ kiểm lại trình độ, hợp đồng, lịch, sĩ số và GV trước khi lưu.</div>
+                    </div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="XacNhanDaChotDanhSach" id="p4d2b1" value="true" required />
+                        <label class="form-check-label" for="p4d2b1">Tôi xác nhận đã hoàn tất giai đoạn chốt danh sách theo nghiệp vụ, không tự giả định mốc ~1 tuần.</label></div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="XacNhanLichRanhVaHopDong" id="p4d2b2" value="true" required />
+                        <label class="form-check-label" for="p4d2b2">Tôi đã rà soát hợp đồng, lịch rảnh, lớp mới và ngày vào.</label></div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="XacNhanBaiConThieu" id="p4d2b3" value="true" required />
+                        <label class="form-check-label" for="p4d2b3">Tôi đã đối chiếu 15 bài khác nhau từng kỹ năng và lựa chọn học bù của học viên.</label></div>
+                    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="XacNhanChoXepLop" id="p4d2b4" value="true" />
+                        <label class="form-check-label" for="p4d2b4">Nếu chọn “chưa có lớp”, tôi xác nhận không có lớp phù hợp, học viên chờ xếp qua chức năng Tiếp nhận.</label></div>
+                    <div class="mb-3"><label for="ghiChu" class="form-label">Ghi chú nghiệp vụ (không bắt buộc)</label>
+                        <textarea id="ghiChu" name="GhiChu" maxlength="300" rows="2" class="form-control"></textarea></div>
+                    <div class="alert alert-warning">Thao tác này ghi trình độ học viên, kết thúc thành viên lớp cũ và có thể tạo thành viên lớp mới trong <strong>một transaction</strong>. Không có nút hoàn tác tự động; chỉ xác nhận khi đã đối chiếu dữ liệu Test.</div>
+                    <button type="submit" class="btn btn-danger" onclick="return confirm('Xác nhận ghi quyết định xử lý trình độ cho học viên này?')">Xác nhận xử lý lên trình độ</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>

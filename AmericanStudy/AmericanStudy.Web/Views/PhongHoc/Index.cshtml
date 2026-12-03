@@ -1,0 +1,57 @@
+@model AmericanStudy.Web.ViewModels.Uc9DanhMucVm
+@{
+    ViewData["Title"]="Danh mục phòng học";
+}
+<div class="container my-4" style="max-width:1050px">
+    <h2 class="text-primary">Danh mục phòng học</h2>
+    <div class="mb-3">
+        <a asp-action="LichNgay" class="btn btn-primary">Xếp phòng và xem lịch theo ngày</a>
+        @if (Model.Form.Id > 0) { <a asp-action="Index" class="btn btn-outline-secondary">+ Thêm phòng mới</a> }
+    </div>
+    @if(TempData["UC9_OK"] is string ok){<div class="alert alert-success">@ok</div>}
+    @if(TempData["UC9_LOI"] is string err){<div class="alert alert-danger">@err</div>}
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">@(Model.Form.Id>0?"Cập nhật phòng":"Thêm phòng học")</div>
+        <div class="card-body">
+            <form asp-action="Luu" method="post" asp-antiforgery="false" class="row g-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@Model.Form.Id" />
+                <div class="col-md-4"><label class="form-label">Mã phòng *</label>
+                    <input class="form-control" name="MaPhong" value="@Model.Form.MaPhong" maxlength="20" required /></div>
+                <div class="col-md-4"><label class="form-label">Tên phòng *</label>
+                    <input class="form-control" name="TenPhong" value="@Model.Form.TenPhong" maxlength="100" required /></div>
+                <div class="col-md-2"><label class="form-label">Sức chứa *</label>
+                    <input class="form-control" type="number" name="SucChua" value="@Model.Form.SucChua" min="1" max="500" required /></div>
+                <div class="col-md-2"><label class="form-label">Trạng thái</label>
+                    <select name="TrangThai" class="form-select">
+                        @if (Model.Form.TrangThai == "inactive")
+                        {
+                            <option value="active">Đang dùng</option>
+                            <option value="inactive" selected>Ngừng dùng</option>
+                        }
+                        else
+                        {
+                            <option value="active" selected>Đang dùng</option>
+                            <option value="inactive">Ngừng dùng</option>
+                        }
+                    </select></div>
+                <div class="col-12"><div asp-validation-summary="All" class="text-danger"></div>
+                    <button type="submit" class="btn btn-primary">Lưu phòng học</button></div>
+            </form>
+        </div>
+    </div>
+    <div class="card"><div class="card-header fw-semibold">Danh sách phòng hiện có (@Model.Phongs.Count)</div>
+        <div class="table-responsive"><table class="table table-striped align-middle mb-0">
+            <thead><tr><th>Mã phòng</th><th>Tên phòng</th><th>Sức chứa</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody>
+                @foreach(var p in Model.Phongs)
+                {
+                    <tr><td>@p.MaPhong</td><td>@p.TenPhong</td><td>@p.SucChua</td>
+                        <td>@(p.TrangThai=="active"?"Đang dùng":"Ngừng dùng")</td>
+                        <td><a asp-action="Index" asp-route-id="@p.Id" class="btn btn-outline-primary btn-sm">Cập nhật</a></td></tr>
+                }
+                @if(Model.Phongs.Count==0){<tr><td colspan="5" class="text-muted">Chưa có phòng. Nhập ít nhất một phòng để xếp cho buổi Offline.</td></tr>}
+            </tbody>
+        </table></div>
+    </div>
+</div>

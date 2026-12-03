@@ -1,0 +1,477 @@
+@inject AmericanStudy.Web.Services.TrainingTestClock BusinessTestClock
+
+@model AmericanStudy.Web.ViewModels.CapNhatGiangVienViewModel
+@using System.Collections.Generic
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Cập nhật hồ sơ giảng viên";
+    var kyNangOptions = ViewData["DanhSachKyNang"] as IEnumerable<SelectListItem>;
+
+    string tenLoai = Model.LoaiHienTai switch
+    {
+        "teacher" => "Giáo viên",
+        "assistant" => "Trợ giảng",
+        _ => "Không xác định"
+    };
+
+    string mauLoai = Model.LoaiHienTai switch
+    {
+        "teacher" => "bg-primary",
+        "assistant" => "bg-info text-dark",
+        _ => "bg-secondary"
+    };
+
+    DateOnly homNay =
+        DateOnly.FromDateTime(BusinessTestClock.BusinessNowVn);
+
+    bool dangDay =
+        !Model.NgayNgungDay.HasValue ||
+        Model.NgayNgungDay.Value > homNay;
+}
+
+<div class="container py-4 mb-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-xl-9 col-lg-10">
+
+            <!-- TIEU DE -->
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                    <h2 class="fw-bold text-primary mb-2">
+                        Cập nhật hồ sơ giảng viên
+                    </h2>
+
+                    <p class="text-muted mb-0">
+                        Chỉnh sửa thông tin cá nhân và
+                        liên hệ của giáo viên hoặc trợ giảng.
+                    </p>
+
+                </div>
+
+                <a asp-controller="GiangVien"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">
+
+                    Quay về danh sách
+
+                </a>
+
+            </div>
+
+            <!-- THONG TIN HO SO HIEN TAI -->
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-white py-3">
+
+                    <h5 class="fw-semibold mb-0">
+                        Thông tin hồ sơ hiện tại
+                    </h5>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Mã hồ sơ giảng viên
+                            </p>
+
+                            <p class="fw-bold mb-0">
+                                #@Model.GiangVienId
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Loại hồ sơ
+                            </p>
+
+                            <span class="badge @mauLoai">
+                                @tenLoai
+                            </span>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Trạng thái giảng dạy
+                            </p>
+
+                            @if (dangDay)
+                            {
+                                <span class="badge bg-success">
+                                    Đang dạy
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    Ngừng dạy
+                                </span>
+                            }
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Ngày ngừng dạy
+                            </p>
+
+                            @if (Model.NgayNgungDay.HasValue)
+                            {
+                                <p class="fw-semibold mb-0">
+                                    @Model.NgayNgungDay.Value.ToString("dd/MM/yyyy")
+                                </p>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">
+                                    Chưa có
+                                </p>
+                            }
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <p class="text-muted small mb-1">
+                                Tài khoản đăng nhập liên kết
+                            </p>
+
+                            @if (Model.TaiKhoanId.HasValue)
+                            {
+                                <span class="badge bg-success">
+                                    Đã liên kết
+                                </span>
+
+                                <div class="small text-muted mt-1">
+                                    Mã tài khoản:
+                                    @Model.TaiKhoanId.Value
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="badge bg-light
+                                             text-secondary border">
+
+                                    Chưa cấp tài khoản
+
+                                </span>
+                            }
+
+                        </div>
+
+                    </div>
+
+                    <div class="alert alert-info mt-4 mb-0">
+
+                        <strong>
+                            Lưu ý:
+                        </strong>
+
+                        <p class="small mb-0 mt-2">
+
+                            Loại giảng viên, ngày ngừng dạy
+                            và tài khoản đăng nhập không
+                            được thay đổi tại màn hình này.
+
+                            Những thông tin đó được xử lý
+                            bằng chức năng nghiệp vụ riêng.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- FORM CAP NHAT -->
+            <form asp-controller="GiangVien"
+                  asp-action="CapNhat"
+                  asp-route-id="@Model.GiangVienId"
+                  method="post"
+                  asp-antiforgery="true">
+
+                <!-- MA HO SO -->
+                <input asp-for="GiangVienId"
+                       type="hidden" />
+
+                <!-- LOI CHUNG -->
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <!-- 1. THONG TIN CA NHAN -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <h5 class="fw-semibold mb-0">
+                            1. Thông tin giảng viên
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="row g-3">
+
+                            <!-- HO TEN -->
+                            <div class="col-12">
+
+                                <label asp-for="HoTen"
+                                       class="form-label fw-semibold">
+
+                                    Họ tên giảng viên
+                                    <span class="text-danger">*</span>
+
+                                </label>
+
+                                <input asp-for="HoTen"
+                                       class="form-control"
+                                       maxlength="100"
+                                       placeholder="Nhập họ tên giảng viên" />
+
+                                <span asp-validation-for="HoTen"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- SO DIEN THOAI -->
+                            <div class="col-md-6">
+
+                                <label asp-for="SoDienThoai"
+                                       class="form-label fw-semibold">
+
+                                    Số điện thoại
+                                    <span class="text-danger">*</span>
+
+                                </label>
+
+                                <input asp-for="SoDienThoai"
+                                       type="tel"
+                                       class="form-control"
+                                       maxlength="15"
+                                       placeholder="Nhập số điện thoại" />
+
+                                <span asp-validation-for="SoDienThoai"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- EMAIL -->
+                            <div class="col-md-6">
+
+                                <label asp-for="Email"
+                                       class="form-label fw-semibold">
+
+                                    Email
+                                    <span class="text-danger">*</span>
+
+                                </label>
+
+                                <input asp-for="Email"
+                                       type="email"
+                                       class="form-control"
+                                       maxlength="100"
+                                       placeholder="Nhập email" />
+
+                                <span asp-validation-for="Email"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- 2. CHUYEN MON CUA GIAO VIEN -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">2. Chuyên môn giảng dạy</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        @if (Model.LoaiHienTai == "teacher")
+                        {
+                            @if (Model.KhoaChuyenMon)
+                            {
+                                <input asp-for="KyNangId" type="hidden" />
+                                <p class="fw-semibold mb-2">
+                                    @(Model.TenKyNangHienTai ?? "Chưa xác định")
+                                </p>
+                                <div class="alert alert-warning mb-0">
+                                    Không thể đổi chuyên môn vì GV đã từng
+                                    được phân công vai trò GV hoặc dạy thay.
+                                    Chỉ sửa thông tin liên hệ tại màn hình này.
+                                </div>
+                            }
+                            else
+                            {
+                                <label asp-for="KyNangId"
+                                       class="form-label fw-semibold">
+                                    Chuyên môn giảng dạy <span class="text-danger">*</span>
+                                </label>
+                                <select asp-for="KyNangId"
+                                        asp-items="kyNangOptions"
+                                        class="form-select" required>
+                                    <option value="">-- Chọn chuyên môn --</option>
+                                </select>
+                                <span asp-validation-for="KyNangId"
+                                      class="text-danger small"></span>
+                                <div class="form-text">
+                                    Chỉ được đổi khi chưa có lịch sử dạy hoặc phân công GV.
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">
+                                Trợ giảng không có chuyên môn cố định.
+                                Có thể hỗ trợ mọi kỹ năng khi được phân công vào lớp.
+                            </p>
+                        }
+                    </div>
+                </div>
+
+                <!-- 3. THONG TIN ONLINE -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <h5 class="fw-semibold mb-0">
+                            3. Thông tin dạy học Online
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <label asp-for="LinkOnline"
+                               class="form-label fw-semibold">
+
+                            Link dạy học Online
+
+                        </label>
+
+                        <input asp-for="LinkOnline"
+                               type="url"
+                               class="form-control"
+                               maxlength="255"
+                               placeholder="https://..."
+                               autocomplete="off" />
+
+                        <span asp-validation-for="LinkOnline"
+                              class="text-danger small">
+                        </span>
+
+                        <div class="form-text mt-2">
+
+                            Có thể để trống nếu giảng viên
+                            chưa có link dạy học Online.
+
+                            Nếu nhập, đường dẫn phải bắt đầu
+                            bằng http:// hoặc https://.
+
+                        </div>
+
+                        <div class="alert alert-light border mt-4 mb-0">
+
+                            <strong>
+                                Ghi chú nghiệp vụ:
+                            </strong>
+
+                            <p class="small text-muted mb-0 mt-2">
+
+                                Link Online thuộc hồ sơ giảng viên.
+
+                                Việc sửa link không tự động
+                                thay đổi lịch dạy, phân công
+                                giảng viên hoặc các buổi học
+                                đã được tạo.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- 4. XAC NHAN THONG TIN -->
+                <div class="alert alert-info">
+
+                    <strong>
+                        Thông tin khi lưu:
+                    </strong>
+
+                    <p class="small mb-0 mt-2">
+
+                        Hệ thống sẽ kiểm tra dữ liệu,
+                        cập nhật các trường được phép
+                        thay đổi và ghi nhật ký thao tác.
+
+                        Nếu không có thông tin thay đổi,
+                        hệ thống không tạo nhật ký cập nhật
+                        mới.
+
+                    </p>
+
+                </div>
+
+                <!-- NUT THAO TAC -->
+                <div class="d-flex justify-content-end
+                            flex-wrap gap-2 mt-4">
+
+                    <a asp-controller="GiangVien"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+
+                        Hủy
+
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        Lưu thay đổi
+
+                    </button>
+
+                </div>
+
+                <p class="text-muted small mt-3">
+
+                    <span class="text-danger">*</span>
+                    Trường bắt buộc nhập.
+
+                </p>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

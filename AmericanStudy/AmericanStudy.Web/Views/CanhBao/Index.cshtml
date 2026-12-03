@@ -1,0 +1,110 @@
+@model AmericanStudy.Web.ViewModels.Uc5CanhBaoIndexVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Cảnh báo học viên";
+}
+<div class="container py-4" style="max-width: 1200px">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="text-primary mb-0">Cảnh báo học viên</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="KetQuaDanhGia" asp-action="Index" class="btn btn-outline-primary btn-sm">Tra cứu phiếu điểm</a>
+            <a asp-controller="P3" asp-action="Index" class="btn btn-outline-primary btn-sm">Gia hạn / đổi hợp đồng</a>
+        </div>
+    </div>
+    @if (TempData["Uc5CanhBaoOk"] is string ok)
+    {
+        <div class="alert alert-success" role="status">@ok</div>
+    }
+    @if (TempData["Uc5CanhBaoLoi"] is string loi)
+    {
+        <div class="alert alert-warning" role="alert">@loi</div>
+    }
+    <div class="row g-3 mb-3">
+        <div class="col-sm-4"><div class="card card-body"><span class="text-muted">Đang mở</span><strong class="fs-4">@Model.TongDangMo</strong></div></div>
+        <div class="col-sm-4"><div class="card card-body"><span class="text-muted">Đã xử lý</span><strong class="fs-4">@Model.TongDaXuLy</strong></div></div>
+        <div class="col-sm-4"><div class="card card-body"><span class="text-muted">Tự đóng</span><strong class="fs-4">@Model.TongTuDongDong</strong></div></div>
+    </div>
+    <form method="get" asp-action="Index" class="card card-body mb-3">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-5">
+                <label class="form-label" for="uc5CbKeyword">Mã hoặc họ tên học viên</label>
+                <input id="uc5CbKeyword" name="tuKhoa" value="@Model.TuKhoa" class="form-control" maxlength="100" placeholder="Ví dụ: HVTEST003" />
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="uc5CbType">Loại cảnh báo</label>
+                <select id="uc5CbType" name="loai" class="form-select">
+                    <option value="all" selected="@(Model.Loai == "all")">Tất cả</option>
+                    <option value="absence" selected="@(Model.Loai == LoaiCanhBao.Absence)">Nghỉ liên tiếp</option>
+                    <option value="low_balance" selected="@(Model.Loai == LoaiCanhBao.LowBalance)">Số dư thấp</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="uc5CbStatus">Trạng thái</label>
+                <select id="uc5CbStatus" name="trangThai" class="form-select">
+                    <option value="open" selected="@(Model.TrangThai == TrangThaiCanhBao.Open)">Đang mở</option>
+                    <option value="handled" selected="@(Model.TrangThai == TrangThaiCanhBao.Handled)">Đã xử lý</option>
+                    <option value="auto_closed" selected="@(Model.TrangThai == TrangThaiCanhBao.AutoClosed)">Tự đóng</option>
+                    <option value="all" selected="@(Model.TrangThai == "all")">Tất cả</option>
+                </select>
+            </div>
+            <div class="col-lg-3 d-flex gap-2 flex-wrap as-inline-search">
+                <button type="submit" class="btn btn-primary">Tìm cảnh báo</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </div>
+    </form>
+    <div class="card">
+        <div class="card-header fw-semibold">Danh sách cảnh báo</div>
+        <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+                <thead><tr><th>Mã HV / Họ tên</th><th>Loại</th><th>Buổi nguồn</th><th>Tạo lúc</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var cb in Model.DanhSach)
+                    {
+                        <tr>
+                            <td><strong>@cb.MaHocVien</strong><div class="text-muted small">@cb.HoTen</div></td>
+                            <td>@(cb.Loai == LoaiCanhBao.Absence ? "Nghỉ ≥ 3 buổi chính liên tiếp" : "Số dư hợp đồng dưới 3")</td>
+                            <td>
+                                <a asp-controller="BuoiHoc" asp-action="ChiTiet" asp-route-id="@cb.BuoiHocId">Buổi #@cb.BuoiHocId</a>
+                                <div class="small text-muted">@cb.MaLop · @cb.NgayBuoi.ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td class="small">@cb.ThoiDiemTao.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (cb.TrangThai == TrangThaiCanhBao.Open)
+                                { <span class="badge bg-warning text-dark">Đang mở</span> }
+                                else if (cb.TrangThai == TrangThaiCanhBao.Handled)
+                                { <span class="badge bg-success">Đã xử lý</span> }
+                                else
+                                { <span class="badge bg-secondary">Tự đóng</span> }
+                                @if (cb.ThoiDiemXuLy.HasValue)
+                                {
+                                    <div class="small text-muted mt-1">@cb.ThoiDiemXuLy.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                }
+                                @if (!string.IsNullOrEmpty(cb.NguoiXuLy))
+                                { <div class="small text-muted">NVĐT: @cb.NguoiXuLy</div> }
+                            </td>
+                            <td>
+                                @if (cb.TrangThai == TrangThaiCanhBao.Open)
+                                {
+                                    <form asp-action="XuLy" method="post" asp-antiforgery="true" class="m-0">
+                                        <input type="hidden" name="id" value="@cb.Id" />
+                                        <input type="hidden" name="tuKhoa" value="@Model.TuKhoa" />
+                                        <input type="hidden" name="loai" value="@Model.Loai" />
+                                        <input type="hidden" name="trangThai" value="@Model.TrangThai" />
+                                        <button type="submit" class="btn btn-outline-primary btn-sm" title="Chỉ nhấn sau khi đã liên hệ ngoài hệ thống">Đã liên hệ – đánh dấu xử lý</button>
+                                    </form>
+                                }
+                                else
+                                { <span class="text-muted small">Chỉ xem lịch sử</span> }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.DanhSach.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-muted py-4 text-center">Chưa có cảnh báo phù hợp. Cảnh báo chỉ phát sinh sau khi buổi học có điểm danh hợp lệ được chốt.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

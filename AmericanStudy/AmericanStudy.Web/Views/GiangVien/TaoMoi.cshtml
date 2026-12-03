@@ -1,0 +1,383 @@
+
+@model AmericanStudy.Web.ViewModels.TaoGiangVienViewModel
+@using System.Collections.Generic
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Tạo hồ sơ giảng viên";
+    var kyNangOptions = ViewData["DanhSachKyNang"] as IEnumerable<SelectListItem>;
+}
+
+<div class="container py-4 mb-5">
+
+    <div class="row justify-content-center">
+        <div class="col-xl-9 col-lg-10">
+
+            <!-- TIEU DE -->
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                    <h2 class="fw-bold text-primary mb-2">
+                        Tạo hồ sơ giảng viên
+                    </h2>
+
+                    <p class="text-muted mb-0">
+                        Thêm hồ sơ giáo viên hoặc trợ giảng
+                        vào hệ thống American Study.
+                    </p>
+                </div>
+
+                <a asp-controller="GiangVien"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Quay về danh sách
+                </a>
+
+            </div>
+
+            <!-- FORM TAO HO SO -->
+            <form asp-controller="GiangVien"
+                  asp-action="TaoMoi"
+                  method="post"
+                  asp-antiforgery="true">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <!-- 1. THONG TIN CA NHAN -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">
+                            1. Thông tin giảng viên
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="row g-3">
+
+                            <!-- HO TEN -->
+                            <div class="col-md-12">
+
+                                <label asp-for="HoTen"
+                                       class="form-label fw-semibold">
+                                    Họ tên giảng viên
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <input asp-for="HoTen"
+                                       class="form-control"
+                                       maxlength="100"
+                                       placeholder="Nhập họ tên đầy đủ"
+                                       autocomplete="name" />
+
+                                <span asp-validation-for="HoTen"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- SO DIEN THOAI -->
+                            <div class="col-md-6">
+
+                                <label asp-for="SoDienThoai"
+                                       class="form-label fw-semibold">
+                                    Số điện thoại
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <input asp-for="SoDienThoai"
+                                       type="tel"
+                                       class="form-control"
+                                       maxlength="15"
+                                       placeholder="Nhập số điện thoại"
+                                       autocomplete="tel" />
+
+                                <span asp-validation-for="SoDienThoai"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- EMAIL -->
+                            <div class="col-md-6">
+
+                                <label asp-for="Email"
+                                       class="form-label fw-semibold">
+                                    Email
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <input asp-for="Email"
+                                       type="email"
+                                       class="form-control"
+                                       maxlength="100"
+                                       placeholder="Nhập địa chỉ email"
+                                       autocomplete="email" />
+
+                                <span asp-validation-for="Email"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 2. THONG TIN GIANG DAY -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">
+                            2. Thông tin giảng dạy
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="row g-3">
+
+                            <!-- LOAI GIANG VIEN -->
+                            <div class="col-md-6">
+
+                                <label asp-for="Loai"
+                                       class="form-label fw-semibold">
+                                    Loại giảng viên
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <select asp-for="Loai"
+                                        class="form-select">
+
+                                    <option value="">
+                                        -- Chọn loại giảng viên --
+                                    </option>
+
+                                    <option value="teacher">
+                                        Giáo viên
+                                    </option>
+
+                                    <option value="assistant">
+                                        Trợ giảng
+                                    </option>
+
+                                </select>
+
+                                <span asp-validation-for="Loai"
+                                      class="text-danger small">
+                                </span>
+
+                                <div class="form-text">
+                                    Giáo viên và trợ giảng được
+                                    phân biệt bằng loại hồ sơ.
+                                </div>
+
+                            </div>
+
+                            <!-- CHUYEN MON CUA GIAO VIEN (TA KHONG CO) -->
+                            <div id="khoiChuyenMon" class="col-md-6 d-none">
+                                <label asp-for="KyNangId"
+                                       class="form-label fw-semibold">
+                                    Chuyên môn giảng dạy
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <select asp-for="KyNangId"
+                                        asp-items="kyNangOptions"
+                                        class="form-select">
+                                    <option value="">-- Chọn chuyên môn --</option>
+                                </select>
+                                <span asp-validation-for="KyNangId"
+                                      class="text-danger small"></span>
+                                <div class="form-text">
+                                    Chỉ GV phải chọn một kỹ năng từ danh mục.
+                                    Trợ giảng không có chuyên môn cố định.
+                                </div>
+                            </div>
+
+                            <!-- LINK ONLINE -->
+                            <div class="col-md-6">
+
+                                <label asp-for="LinkOnline"
+                                       class="form-label fw-semibold">
+                                    Link dạy học Online
+                                </label>
+
+                                <input asp-for="LinkOnline"
+                                       type="url"
+                                       class="form-control"
+                                       maxlength="255"
+                                       placeholder="https://..."
+                                       autocomplete="off" />
+
+                                <span asp-validation-for="LinkOnline"
+                                      class="text-danger small">
+                                </span>
+
+                                <div class="form-text">
+                                    Có thể để trống và bổ sung sau.
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="alert alert-info mt-4 mb-0">
+
+                            <strong>
+                                Thông tin nghiệp vụ
+                            </strong>
+
+                            <p class="small mb-0 mt-2">
+                                Link Online là thông tin của
+                                giảng viên, được sử dụng khi
+                                giảng viên thực tế tham gia
+                                dạy buổi học Online.
+
+                                Việc tạo hồ sơ tại đây
+                                chưa tự động phân công lớp
+                                hoặc tạo lịch dạy.
+                            </p>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 3. THONG TIN HE THONG -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">
+                            3. Thông tin hệ thống
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <p class="text-muted small mb-1">
+                                    Trạng thái ban đầu
+                                </p>
+
+                                <span class="badge bg-success">
+                                    Đang dạy
+                                </span>
+
+                                <p class="small text-muted mt-2 mb-0">
+                                    Ngày ngừng dạy ban đầu
+                                    được để trống.
+                                </p>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <p class="text-muted small mb-1">
+                                    Tài khoản đăng nhập
+                                </p>
+
+                                <span class="badge bg-light
+                                             text-secondary border">
+                                    Chưa cấp tài khoản
+                                </span>
+
+                                <p class="small text-muted mt-2 mb-0">
+                                    Việc cấp và liên kết tài khoản
+                                    đăng nhập được thực hiện riêng.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- GHI CHU -->
+                <div class="alert alert-light border">
+
+                    <strong>Lưu ý khi tạo hồ sơ giảng viên:</strong>
+
+                    <p class="small text-muted mt-2 mb-0">
+                        Hồ sơ giáo viên và trợ giảng
+                        được quản lý riêng trong hệ thống.
+
+                        Hai loại hồ sơ có thể liên kết
+                        với tài khoản giảng dạy phù hợp.
+
+                        Việc tạo hồ sơ không tự động
+                        cấp tài khoản, phân công giảng dạy,
+                        tạo lớp hoặc tạo buổi học.
+
+                        Lịch rảnh giảng viên sẽ được
+                        cập nhật tại chức năng riêng
+                        ở mục quản lý lịch rảnh.
+                    </p>
+
+                </div>
+
+                <!-- NUT THAO TAC -->
+                <div class="d-flex justify-content-end
+                            flex-wrap gap-2 mt-4">
+
+                    <a asp-controller="GiangVien"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+
+                        Hủy
+
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        Tạo hồ sơ giảng viên
+
+                    </button>
+
+                </div>
+
+                <p class="text-muted small mt-3">
+
+                    <span class="text-danger">*</span>
+                    Trường bắt buộc nhập.
+
+                </p>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const loai = document.getElementById("Loai");
+            const khoi = document.getElementById("khoiChuyenMon");
+            const kyNang = document.getElementById("KyNangId");
+            if (!loai || !khoi || !kyNang) return;
+
+            function dongBoChuyenMon() {
+                const laGiaoVien = loai.value === "teacher";
+                khoi.classList.toggle("d-none", !laGiaoVien);
+                kyNang.disabled = !laGiaoVien;
+                kyNang.required = laGiaoVien;
+                if (!laGiaoVien) kyNang.value = "";
+            }
+
+            loai.addEventListener("change", dongBoChuyenMon);
+            dongBoChuyenMon();
+        })();
+    </script>
+}

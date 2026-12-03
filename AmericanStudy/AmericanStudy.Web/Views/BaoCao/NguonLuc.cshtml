@@ -1,0 +1,153 @@
+﻿@model AmericanStudy.Web.ViewModels.Uc6NguonLucV12Vm
+@using AmericanStudy.Web.ViewModels
+@using System.Linq
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Báo cáo lớp học và nguồn lực";
+    var report = Model.Bang;
+    var f = report.Loc;
+    var staff = User.IsInRole("staff");
+    Func<string, string> tabUrl = tab => Url.Action("NguonLuc", "BaoCao", new {
+        NhomNguonLuc = tab, f.ChuongTrinhId, f.TrinhDoId, f.TuKhoa,
+        f.TuNgayVn, f.DenNgayVn, f.AnLopDaDong, f.HienKhongHoatDong
+    }) ?? "#";
+    var tabs = new[] {
+        (Key: "lop", Label: "Theo lớp", Count: Model.Lops.Count),
+        (Key: "gv", Label: "Theo người dạy", Count: Model.GiangViens.Count),
+        (Key: "phong", Label: "Theo phòng", Count: Model.Phongs.Count)
+    };
+}
+<div class="container-fluid my-4" style="max-width: 1400px">
+    <h2 class="text-primary h3">Báo cáo lớp học và nguồn lực</h2>
+    <partial name="_BoLoc" model="@(new Uc6BoLocViewVm {
+        Loc = f, ChuongTrinhs = report.ChuongTrinhs, TrinhDos = report.TrinhDos,
+        HanhDong = "NguonLuc", HanhDongCsv = "CsvNguonLuc", CoNgay = true,
+        NguonLuc = true, LaStaff = staff, Nhom = Model.Nhom })" />
+    @if (report.Loi != null) { <div class="alert alert-danger">@report.Loi</div> }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-3 g-2 mb-3 uc6-no-print">
+            @foreach (var t in tabs)
+            {
+                <div class="col"><a href="@tabUrl(t.Key)"
+                    class="card card-body text-decoration-none text-body @(Model.Nhom == t.Key ? "border-primary border-2" : "")">
+                    <span class="small text-muted">@t.Label</span><strong class="text-primary fs-5">@t.Count</strong>
+                </a></div>
+            }
+        </div>
+        @if (report.CatGioiHan) { <div class="alert alert-warning">Nguồn lớp vượt giới hạn @report.GioiHan dòng; thu hẹp bộ lọc trước khi đối chiếu tổng số.</div> }
+        @if (Model.Nhom == "gv")
+        {
+            <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <h3 class="h5 mb-0">Tải dạy theo GV / trợ giảng</h3>
+                <span class="small text-muted">@Model.GiangViens.Count người; @Model.BuoiCoGvThucTe buổi chưa hủy có GV thực tế</span>
+            </div>
+            <div class="table-responsive"><table class="table table-bordered table-striped table-sm align-middle">
+                <thead class="table-light"><tr><th>Người dạy</th><th>Loại</th><th>Kỹ năng</th><th>Số lớp</th><th>Số HV</th><th>Tải dạy trong kỳ</th><th>Dạy thay</th><th>Buổi hủy</th></tr></thead>
+                <tbody>
+                @foreach (var gv in Model.GiangViens)
+                {
+                    <tr>
+                        <td><strong>@gv.Ten</strong>
+                            <details class="small mt-1">
+                                <summary>Danh sách buổi (@gv.Buois.Count)</summary>
+                                @foreach (var buoi in gv.Buois.OrderBy(x => x.Ngay))
+                                {
+                                    <div>@buoi.Ngay.ToString("dd/MM/yyyy") · @buoi.MaLop
+                                        @if (buoi.DaHuy) { <span class="text-danger">(Đã hủy)</span> }
+                                        @if (staff) { <a asp-controller="BuoiHoc" asp-action="ChiTiet" asp-route-id="@buoi.BuoiId">Mở buổi #@buoi.BuoiId</a> }
+                                    </div>
+                                }
+                            </details>
+                        </td>
+                        <td>@(gv.Loai == LoaiGiangVien.Teacher ? "GV" : "TA")</td>
+                        <td>@gv.KyNang</td><td>@gv.SoLop</td><td>@gv.SoHocVien</td>
+                        <td><strong>@gv.TongBuoi buổi</strong>
+                            @if (Model.Tuans.Count <= 5)
+                            {
+                                <details class="small mt-1"><summary>Theo tuần</summary>
+                                    <div class="table-responsive"><table class="table table-bordered table-sm my-1">
+                                        <thead><tr>@foreach (var w in Model.Tuans) { <th>Tuần @w.ToString("dd/MM")</th> }</tr></thead>
+                                        <tbody><tr>@foreach (var w in Model.Tuans) { <td>@gv.SoBuoiTheoTuan.GetValueOrDefault(w)</td> }</tr></tbody>
+                                    </table></div>
+                                </details>
+                            }
+                            else
+                            {
+                                <div class="small text-muted">TB @gv.TrungBinhTuan(Model.Tuans.Count).ToString("0.#") buổi/tuần (@Model.Tuans.Count tuần)</div>
+                            }
+                        </td>
+                        <td>@gv.SoBuoiDayThay</td><td>@gv.SoBuoiHuy</td>
+                    </tr>
+                }
+                @if (Model.GiangViens.Count == 0) { <tr><td colspan="8" class="text-muted">Không có GV/TA có hoạt động theo bộ lọc. Chọn “Hiện dòng không hoạt động” nếu cần.</td></tr> }
+                </tbody>
+            </table></div>
+            <p class="small text-muted">Tải = buổi chưa hủy được phân công người dạy thực tế theo lịch buổi học, gồm cả buổi chưa chốt. Một buổi có cả GV và TA sẽ tính <strong>một lần ở mỗi vai trò</strong>; không cộng tổng hai vai trò để suy ra số buổi duy nhất. Dạy thay tính người thay. “Buổi hủy” là buổi từng gắn người dạy trong kỳ nhưng đã hủy.</p>
+        }
+        else if (Model.Nhom == "phong")
+        {
+            <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <h3 class="h5 mb-0">Sử dụng phòng theo ngày</h3>
+                <span class="small text-muted">@Model.BuoiCoPhong buổi trực tiếp có phòng trong kỳ</span>
+            </div>
+            <div class="table-responsive"><table class="table table-bordered table-striped table-sm align-middle">
+                <thead class="table-light"><tr><th>Phòng</th><th>Sức chứa</th><th>Buổi trực tiếp dùng phòng</th><th>Ngày có sử dụng</th><th>Sĩ số trung bình</th><th>Tận dụng chỗ</th><th class="uc6-action">Lịch phòng</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.Phongs)
+                {
+                    <tr>
+                        <td><strong>@p.MaPhong</strong><div class="small">@p.TenPhong</div>
+                            @if (p.TrangThai != TrangThaiPhongHoc.Active) { <span class="as-badge as-badge-muted">Ngừng dùng</span> }
+                        </td><td>@p.SucChua</td><td>@p.LuotDung</td><td>@p.SoNgaySuDung</td>
+                        <td>@(p.SiSoTrungBinh?.ToString("0.#") ?? "—")</td>
+                        <td>@Uc6Nhan.PhanTram(p.TyLeSuDungCho)</td>
+                        <td class="uc6-action">
+                            @if (staff)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="PhongHoc" asp-action="LichNgay"
+                                   asp-route-ngay="@((p.NgayGanNhat ?? f.TuNgay)?.ToString("yyyy-MM-dd"))">Xem lịch ngày</a>
+                            }
+                            else
+                            {
+                                <span class="small text-muted">NVĐT / Lễ tân xem lịch</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (Model.Phongs.Count == 0) { <tr><td colspan="7" class="text-muted">Không có phòng sử dụng trong kỳ. Chọn “Hiện dòng không hoạt động” để xem phòng trống.</td></tr> }
+                </tbody>
+            </table></div>
+            <p class="small text-muted">Đếm từng buổi trực tiếp chưa hủy có phòng; buổi chuyển trực tuyến do hết phòng không tính. Sĩ số buổi dùng cùng quy tắc thành viên và học bù đã đặt của lịch phòng. Phòng ngừng dùng nhưng có lịch trong kỳ vẫn được ghi nhận để không mất lịch sử.</p>
+        }
+        else
+        {
+            <h3 class="h5 mb-2">So sánh tình trạng và chuyên cần giữa các lớp cùng trình độ</h3>
+            <div class="table-responsive"><table class="table table-bordered table-striped table-sm align-middle">
+                <thead class="table-light"><tr><th>Lớp</th><th>Chương trình / trình độ</th><th>Hình thức</th><th>Trạng thái</th><th>Sĩ số / sức chứa</th><th>Lấp đầy</th><th>Buổi chốt / hủy</th><th>Chuyên cần kỳ</th></tr></thead>
+                <tbody>
+                @foreach (var lop in Model.Lops)
+                {
+                    <tr>
+                        <td>@if (staff) { <a asp-controller="P4" asp-action="ChiTiet" asp-route-lopHocId="@lop.LopId">@lop.MaLop</a> } else { <strong>@lop.MaLop</strong> }</td>
+                        <td>@lop.ChuongTrinh / @lop.TrinhDo</td>
+                        <td>@Uc6Nhan.HinhThuc(lop.HinhThucLoaiLop)</td>
+                        <td><span class="as-badge @(AsBadge.For(lop.TrangThai).CssClass)">@Uc6Nhan.Lop(lop.TrangThai)</span></td>
+                        <td>@lop.SiSo / @lop.SucChua</td>
+                        <td>@Uc6Nhan.PhanTram(lop.LapDay)</td>
+                        <td>@lop.BuoiDaChot / @lop.BuoiDaHuy</td>
+                        <td>@Uc6Nhan.PhanTram(lop.ChuyenCan)</td>
+                    </tr>
+                }
+                @if (Model.Lops.Count == 0) { <tr><td colspan="8" class="text-muted">Không có lớp có hoạt động theo bộ lọc. Chọn “Hiện dòng không hoạt động” nếu cần.</td></tr> }
+                </tbody>
+            </table></div>
+            <p class="small text-muted">Bảng được sắp theo chương trình và trình độ để đối chiếu chuyên cần giữa các lớp cùng mức. Chuyên cần là có mặt / đã điểm danh buổi chính đã chốt trong kỳ; “—” khi chưa có lượt điểm danh. Không biến 0/0 thành 0%.</p>
+        }
+    }
+</div>
+<style media="print">
+    @@page { size: A4 landscape; margin: 10mm; }
+    .uc6-no-print, .uc6-action, header, nav, footer { display: none !important; }
+    body { color: #000; } table { font-size: 8pt; }
+</style>

@@ -1,0 +1,85 @@
+@model AmericanStudy.Web.ViewModels.P4DanhSachVm
+@{
+    ViewData["Title"] = "Hoàn thành trình độ";
+}
+<div class="container my-4" style="max-width:1100px">
+    <h2 class="text-primary">Hoàn thành trình độ và lên trình độ</h2>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a asp-controller="LopHoc" asp-action="Index" class="btn btn-outline-secondary btn-sm">Danh sách lớp</a>
+        <a asp-controller="KetQuaDanhGia" asp-action="Index" class="btn btn-outline-secondary btn-sm">Đánh giá cuối khóa</a>
+        <a asp-controller="P5" asp-action="Index" class="btn btn-outline-secondary btn-sm">Chuyển / đóng lớp</a>
+    </div>
+    @if (TempData["P4Ok"] is string thongBaoThanhCong)
+    {
+        <div class="alert alert-success">@thongBaoThanhCong</div>
+    }
+    @if (TempData["P4Loi"] is string thongBaoLoi)
+    {
+        <div class="alert alert-danger">@thongBaoLoi</div>
+    }
+    <form method="get" asp-action="Index" class="card card-body mb-3">
+        <label for="p4TuKhoa" class="form-label">Tìm lớp theo mã hoặc trình độ</label>
+        <div class="d-flex flex-wrap gap-2">
+            <input id="p4TuKhoa" name="tuKhoa" value="@Model.TuKhoa" maxlength="100"
+                   placeholder="VD: TEST-IELTS-ADV-01" class="form-control" style="max-width:540px" />
+            <button type="submit" class="btn btn-primary">Tìm lớp</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+        </div>
+    </form>
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">Danh sách lớp</div>
+        <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+                <thead><tr><th>Mã lớp</th><th>Chương trình / trình độ</th><th>Loại luồng</th><th>Tiến độ buổi theo lịch</th><th>Trạng thái lên trình độ</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var lop in Model.DanhSach)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@lop.MaLop</td>
+                            <td>@lop.TenChuongTrinh – @lop.TenTrinhDo</td>
+                            <td>@(lop.LaTrinhDoCuoi ? "Advanced – Mở khóa tiếp" : "Beginner / Intermediate")</td>
+                            <td>
+                                @foreach (var kyNang in lop.KyNangs)
+                                {
+                                    <span class="d-block small">@kyNang.TenKyNang: <strong>@kyNang.DaChotHopLeTheoThoiGian</strong> đã chốt @(lop.LaTrinhDoCuoi ? "(tích lũy Advanced)" : "/ 15")</span>
+                                }
+                                @if (lop.KyNangs.Count == 0)
+                                {
+                                    <span class="text-danger small">Chưa có kỹ năng</span>
+                                }
+                            </td>
+                            <td>
+                                @if (lop.TrangThaiLop == "closed")
+                                {
+                                    <span class="text-muted">Lớp đã đóng</span>
+                                }
+                                else if (lop.NgayDaXacNhan.HasValue)
+                                {
+                                    <span class="text-success">Đã xác nhận @lop.NgayDaXacNhan.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                                else if (lop.DuDieuKienXacNhanLenTrinhDo)
+                                {
+                                    <span class="text-success fw-semibold">Đề xuất xác nhận lên trình độ</span>
+                                }
+                                else if (lop.DuDieuKienNhacAdvanced)
+                                {
+                                    <span class="text-primary fw-semibold">Nhắc mở khóa Advanced</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Chưa đạt điều kiện / cần đối chiếu</span>
+                                }
+                            </td>
+                            <td><a asp-action="ChiTiet" asp-route-lopHocId="@lop.LopHocId" class="btn btn-outline-primary btn-sm">Đối chiếu</a></td>
+                        </tr>
+                    }
+                    @if (Model.DanhSach.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted">Không tìm thấy lớp phù hợp.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="text-muted small">Chỉ đếm buổi loại <strong>regular</strong> đã chốt, đã đến giờ diễn ra, tách theo ca/kỹ năng; không đếm buổi bổ sung, buổi hủy hay buổi chưa chốt. Kết quả ở đây là tiến độ <strong>của lớp</strong>, không thay cho tiến độ Có mặt của từng học viên.</p>
+</div>

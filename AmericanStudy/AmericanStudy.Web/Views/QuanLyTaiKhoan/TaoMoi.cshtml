@@ -1,0 +1,259 @@
+
+@model AmericanStudy.Web.ViewModels.TaoTaiKhoanViewModel
+
+@{
+    ViewData["Title"] = "Tạo tài khoản mới";
+}
+
+<div class="container mt-4 mb-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-8 col-xl-7">
+
+            <!-- TIEU DE -->
+            <div class="mb-4">
+
+                <h2 class="fw-bold text-primary">
+                    Tạo tài khoản mới
+                </h2>
+
+
+            </div>
+
+            <!-- FORM TAO TAI KHOAN -->
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-white py-3">
+
+                    <h5 class="mb-0 fw-semibold">
+                        Thông tin tài khoản
+                    </h5>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form asp-controller="QuanLyTaiKhoan"
+                          asp-action="TaoMoi"
+                          method="post"
+                          asp-antiforgery="true">
+
+                        <!-- LOI CHUNG -->
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3">
+                        </div>
+
+                        <!-- TEN DANG NHAP -->
+                        <div class="mb-3">
+
+                            <label asp-for="TenDangNhap"
+                                   class="form-label fw-semibold">
+                            </label>
+
+                            <input asp-for="TenDangNhap"
+                                   class="form-control"
+                                   placeholder="Nhập tên đăng nhập"
+                                   autocomplete="off"
+                                   maxlength="50" />
+
+                            <span asp-validation-for="TenDangNhap"
+                                  class="text-danger small">
+                            </span>
+
+                            <div class="form-text">
+                                Từ 3 đến 50 ký tự.
+                                Tên đăng nhập không được trùng.
+                            </div>
+
+                        </div>
+
+                        <!-- MAT KHAU -->
+                        <div class="mb-3">
+
+                            <label asp-for="MatKhau"
+                                   class="form-label fw-semibold">
+                            </label>
+
+                            <input asp-for="MatKhau"
+                                   type="password"
+                                   class="form-control"
+                                   placeholder="Nhập mật khẩu"
+                                   autocomplete="new-password" />
+
+                            <span asp-validation-for="MatKhau"
+                                  class="text-danger small">
+                            </span>
+
+                            <div class="form-text">
+                                Tối thiểu 8 ký tự, có chữ hoa,
+                                chữ thường, chữ số và ký tự đặc biệt.
+                            </div>
+
+                        </div>
+
+                        <!-- XAC NHAN MAT KHAU -->
+                        <div class="mb-3">
+
+                            <label asp-for="XacNhanMatKhau"
+                                   class="form-label fw-semibold">
+                            </label>
+
+                            <input asp-for="XacNhanMatKhau"
+                                   type="password"
+                                   class="form-control"
+                                   placeholder="Nhập lại mật khẩu"
+                                   autocomplete="new-password" />
+
+                            <span asp-validation-for="XacNhanMatKhau"
+                                  class="text-danger small">
+                            </span>
+
+                        </div>
+
+                        <!-- VAI TRO -->
+                        <div class="mb-4">
+
+                            <label asp-for="VaiTro"
+                                   class="form-label fw-semibold">
+                            </label>
+
+                            <select asp-for="VaiTro"
+                                    class="form-select">
+
+                                <option value="">
+                                    -- Chọn vai trò --
+                                </option>
+
+                                <option value="staff">
+                                    Nhân viên đào tạo
+                                </option>
+
+                                <option value="teacher">
+                                    Giáo viên / Trợ giảng
+                                </option>
+
+                                <option value="receptionist">
+                                    Lễ tân
+                                </option>
+
+                                <option value="student">
+                                    Học viên
+                                </option>
+
+                                <option value="head">
+                                    Trưởng bộ phận
+                                </option>
+
+                                <option value="admin">
+                                    Quản trị viên
+                                </option>
+
+                            </select>
+
+                            <span asp-validation-for="VaiTro"
+                                  class="text-danger small">
+                            </span>
+
+                            <div class="form-text">
+                                Mỗi tài khoản chỉ được gán
+                                một vai trò đăng nhập.
+                            </div>
+
+                        </div>
+
+                        <!-- HO SO SINH VIEN - BẮT BUỘC VỚI ROLE STUDENT -->
+                        <div id="uc7HocVien" class="mb-4 d-none">
+                            <label asp-for="HocVienId" class="form-label fw-semibold"></label>
+                            <select asp-for="HocVienId" asp-items="Model.DanhSachHocVien" class="form-select">
+                                <option value="">-- Chọn hồ sơ học viên chưa có tài khoản --</option>
+                            </select>
+                            <span asp-validation-for="HocVienId" class="text-danger small"></span>
+                            <div class="form-text">Mỗi học viên chỉ liên kết một tài khoản đăng nhập.</div>
+                        </div>
+
+                        <!-- HO SO GIANG VIEN / TRO GIANG - BẮT BUỘC VỚI ROLE TEACHER -->
+                        <div id="uc7GiangVien" class="mb-4 d-none">
+                            <label asp-for="GiangVienId" class="form-label fw-semibold"></label>
+                            <select asp-for="GiangVienId" asp-items="Model.DanhSachGiangVien" class="form-select">
+                                <option value="">-- Chọn hồ sơ giảng viên / trợ giảng chưa có tài khoản --</option>
+                            </select>
+                            <span asp-validation-for="GiangVienId" class="text-danger small"></span>
+                            <div class="form-text">Một tài khoản giảng dạy liên kết với một hồ sơ Giáo viên hoặc Trợ giảng.</div>
+                        </div>
+
+                        <!-- THONG TIN BAO MAT -->
+                        <div class="alert alert-info">
+
+                            <strong>Lưu ý bảo mật:</strong>
+
+                            <div class="mt-2">
+                                Sử dụng mật khẩu mạnh, không chia sẻ với người khác.
+                                Mật khẩu không hiển thị lại sau khi tạo tài khoản.
+                            </div>
+
+                        </div>
+
+                        <!-- NUT THAO TAC -->
+                        <div class="d-flex justify-content-end gap-2">
+
+                            <a asp-controller="QuanLyTaiKhoan"
+                               asp-action="Index"
+                               class="btn btn-outline-secondary">
+
+                                Hủy
+
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                Tạo tài khoản
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const role = document.getElementById('VaiTro');
+            const hv = document.getElementById('HocVienId');
+            const gv = document.getElementById('GiangVienId');
+            const hvBox = document.getElementById('uc7HocVien');
+            const gvBox = document.getElementById('uc7GiangVien');
+            if (!role || !hv || !gv || !hvBox || !gvBox) return;
+            function syncRole() {
+                const isHv = role.value === 'student';
+                const isGv = role.value === 'teacher';
+                hvBox.classList.toggle('d-none', !isHv);
+                gvBox.classList.toggle('d-none', !isGv);
+                hv.disabled = !isHv;
+                gv.disabled = !isGv;
+                hv.required = isHv;
+                gv.required = isGv;
+            }
+            role.addEventListener('change', function () {
+                hv.value = '';
+                gv.value = '';
+                syncRole();
+            });
+            syncRole();
+        })();
+    </script>
+
+}

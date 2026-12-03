@@ -1,0 +1,191 @@
+@model AmericanStudy.Web.ViewModels.G2TrangChuVm
+@using AmericanStudy.Web.Ui
+@{
+    ViewData["Title"] = "Trang chủ";
+    ViewData["G2BusinessNow"] = Model.LucNayVn;
+    var logged = User.Identity?.IsAuthenticated == true;
+    var staff = User.IsInRole("staff");
+    var teacher = User.IsInRole("teacher");
+    var student = User.IsInRole("student");
+    var head = User.IsInRole("head");
+    var reception = User.IsInRole("receptionist");
+    var admin = User.IsInRole("admin");
+}
+<div class="as-dashboard">
+    @if (!logged)
+    {
+        <div class="as-card as-card-body as-welcome-card">
+            <h1 class="as-card-title">Chào mừng đến American Study</h1>
+            <p class="as-muted">Hệ thống quản lý đào tạo</p>
+            <a asp-controller="TaiKhoan" asp-action="DangNhap" class="as-btn-primary">Đăng nhập</a>
+        </div>
+    }
+    else
+    {
+        <div class="as-page-header">
+            <div class="as-page-head-copy">
+                <h1>Tổng quan hôm nay</h1>
+                <p>Xin chào, @await Component.InvokeAsync("AsAccount", new { greetingOnly = true }) · @Model.HomNay.ToString("dd/MM/yyyy")</p>
+            </div>
+        </div>
+        @if (staff)
+        {
+            <div class="as-dashboard-kpis">
+                <a class="as-card as-kpi" asp-controller="BuoiHoc" asp-action="Index">
+                    <span class="as-kpi-top"><span class="as-kpi-label">Buổi học hôm nay</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-calendar-days"></use></svg></span></span>
+                    <strong class="as-kpi-value">@Model.BuoiHomNay</strong>
+                    <span class="as-kpi-link">Xem lịch buổi <svg class="as-icon" aria-hidden="true"><use href="#as-icon-arrow-up-right"></use></svg></span>
+                </a>
+                <a class="as-card as-kpi as-kpi-priority" asp-controller="BuoiHoc" asp-action="Index">
+                    <span class="as-kpi-top"><span class="as-kpi-label">Đã kết thúc, chưa chốt</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-clock"></use></svg></span></span>
+                    <strong class="as-kpi-value">@Model.BuoiChoChot</strong>
+                    <span class="as-kpi-link">Kiểm tra để chốt <svg class="as-icon" aria-hidden="true"><use href="#as-icon-arrow-up-right"></use></svg></span>
+                </a>
+                <a class="as-card as-kpi" asp-controller="LichDay" asp-action="Index">
+                    <span class="as-kpi-top"><span class="as-kpi-label">Hôm nay/ngày mai thiếu GV</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-alert-triangle"></use></svg></span></span>
+                    <strong class="as-kpi-value">@Model.BuoiThieuGv</strong>
+                    <span class="as-kpi-link">Kiểm tra lịch dạy <svg class="as-icon" aria-hidden="true"><use href="#as-icon-arrow-up-right"></use></svg></span>
+                </a>
+                <a class="as-card as-kpi" asp-controller="PhongHoc" asp-action="LichNgay">
+                    <span class="as-kpi-top"><span class="as-kpi-label">Buổi trực tiếp hôm nay thiếu phòng</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-building"></use></svg></span></span>
+                    <strong class="as-kpi-value">@Model.BuoiOfflineChuaPhong</strong>
+                    <span class="as-kpi-link">Xem lịch phòng <svg class="as-icon" aria-hidden="true"><use href="#as-icon-arrow-up-right"></use></svg></span>
+                </a>
+            </div>
+            <div class="as-dashboard-columns">
+                <section class="as-card as-card-body as-dashboard-section">
+                    <h2 class="as-card-title">Lịch buổi hôm nay</h2><div class="as-card-divider"></div>
+                    @if (Model.LichHomNay.Count == 0)
+                    {
+                        <div class="as-empty">Hôm nay chưa có buổi học.</div>
+                    }
+                    else
+                    {
+                        <div class="row g-2">
+                            @foreach (var buoi in Model.LichHomNay)
+                            {
+                                <div class="col-12 col-xl-6"><partial name="_G2BuoiCard" model="buoi" /></div>
+                            }
+                        </div>
+                    }
+                </section>
+                <section class="as-card as-card-body as-dashboard-section">
+                    <h2 class="as-card-title">Việc cần xử lý</h2><div class="as-card-divider"></div>
+                    <div class="as-dashboard-list">
+                        <div class="as-dashboard-row"><span>Kiểm tra buổi chưa chốt</span><a asp-controller="BuoiHoc" asp-action="Index">Mở lịch</a></div>
+                        <div class="as-dashboard-row"><span>Kiểm tra phân công dạy</span><a asp-controller="LichDay" asp-action="Index">Mở lịch</a></div>
+                        <div class="as-dashboard-row"><span>Tra cứu học viên</span><a asp-controller="HocVien" asp-action="Index">Mở danh sách</a></div>
+                        <div class="as-dashboard-row"><span>Báo cáo đào tạo</span><a asp-controller="BaoCao" asp-action="VanHanh">Xem báo cáo</a></div>
+                    </div>
+                    @if (Model.CoThongTinBaoCao)
+                    {
+                        <h3 class="as-card-title mt-4">Học viên tôi phụ trách</h3>
+                        <div class="as-dashboard-list">
+                            <div class="as-dashboard-row"><span>Cảnh báo nghỉ</span><div class="d-flex align-items-center gap-3"><strong>@Model.CanhBaoNghi</strong><a asp-controller="BaoCao" asp-action="VanHanh" asp-route-Nhom="nghi_hoc">Chi tiết</a></div></div>
+                            <div class="as-dashboard-row"><span>Số dư thấp</span><div class="d-flex align-items-center gap-3"><strong>@Model.SoDuThap</strong><a asp-controller="BaoCao" asp-action="VanHanh" asp-route-Nhom="so_du">Chi tiết</a></div></div>
+                            <div class="as-dashboard-row"><span>Cần học bù</span><div class="d-flex align-items-center gap-3"><strong>@Model.HocBu</strong><a asp-controller="BaoCao" asp-action="VanHanh" asp-route-Nhom="hoc_bu">Chi tiết</a></div></div>
+                            <div class="as-dashboard-row"><span>Chưa có lớp</span><div class="d-flex align-items-center gap-3"><strong>@Model.ChuaCoLop</strong><a asp-controller="BaoCao" asp-action="VanHanh" asp-route-Nhom="chua_lop">Chi tiết</a></div></div>
+                        </div>
+                        @if (Model.KpiBiGioiHan)
+                        {
+                            <p class="as-muted small mt-2">Số liệu được tính trên phần dữ liệu báo cáo hiện hiển thị.</p>
+                        }
+                    }
+                </section>
+            </div>
+        }
+        else if (teacher)
+        {
+            <div class="as-dashboard-kpis as-dashboard-kpis-teaching">
+                <a class="as-card as-kpi" asp-controller="LichDay" asp-action="Index">
+                    <span class="as-kpi-top"><span class="as-kpi-label">Buổi dạy hôm nay</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-calendar-check"></use></svg></span></span>
+                    <strong class="as-kpi-value">@Model.LichHomNay.Count</strong>
+                    <span class="as-kpi-link">Lịch dạy tuần</span>
+                </a>
+                <a class="as-card as-kpi as-kpi-priority" asp-controller="BuoiHoc" asp-action="Index">
+                    <span class="as-kpi-top"><span class="as-kpi-label">Buổi cần ghi nhận</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-clipboard-check"></use></svg></span></span>
+                    <strong class="as-kpi-value">@Model.BuoiCanGhiNhan</strong>
+                    <span class="as-kpi-link">Xem buổi học</span>
+                </a>
+            </div>
+            <section class="as-card as-card-body as-dashboard-section">
+                <h2 class="as-card-title">Lịch dạy hôm nay</h2><div class="as-card-divider"></div>
+                @if (Model.LichHomNay.Count == 0)
+                {
+                    <div class="as-empty">Hôm nay không có buổi dạy.</div>
+                }
+                else
+                {
+                    <div class="row g-2">
+                        @foreach (var buoi in Model.LichHomNay)
+                        {
+                            <div class="col-md-6 col-xl-4"><partial name="_G2BuoiCard" model="buoi" /></div>
+                        }
+                    </div>
+                }
+            </section>
+        }
+        else if (head)
+        {
+            @if (Model.CoThongTinBaoCao)
+            {
+                <div class="as-dashboard-kpis">
+                    <a class="as-card as-kpi" asp-controller="BaoCao" asp-action="VanHanh"><span class="as-kpi-top"><span class="as-kpi-label">Cảnh báo nghỉ</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-alert-triangle"></use></svg></span></span><strong class="as-kpi-value">@Model.CanhBaoNghi</strong><span class="as-kpi-link">Xem báo cáo</span></a>
+                    <a class="as-card as-kpi" asp-controller="BaoCao" asp-action="VanHanh"><span class="as-kpi-top"><span class="as-kpi-label">Số dư thấp</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-clock"></use></svg></span></span><strong class="as-kpi-value">@Model.SoDuThap</strong><span class="as-kpi-link">Xem báo cáo</span></a>
+                    <a class="as-card as-kpi" asp-controller="BaoCao" asp-action="VanHanh"><span class="as-kpi-top"><span class="as-kpi-label">Cần học bù</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-book-open"></use></svg></span></span><strong class="as-kpi-value">@Model.HocBu</strong><span class="as-kpi-link">Xem báo cáo</span></a>
+                    <a class="as-card as-kpi" asp-controller="BaoCao" asp-action="VanHanh"><span class="as-kpi-top"><span class="as-kpi-label">Chưa có lớp</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-users"></use></svg></span></span><strong class="as-kpi-value">@Model.ChuaCoLop</strong><span class="as-kpi-link">Xem báo cáo</span></a>
+                </div>
+            }
+            <section class="as-card as-card-body as-dashboard-section">
+                <h2 class="as-card-title">Báo cáo đào tạo</h2><div class="as-card-divider"></div>
+                <div class="as-dashboard-list">
+                    <div class="as-dashboard-row"><span>Báo cáo vận hành</span><a asp-controller="BaoCao" asp-action="VanHanh">Xem</a></div>
+                    <div class="as-dashboard-row"><span>Tiến độ học tập</span><a asp-controller="BaoCao" asp-action="TienDo">Xem</a></div>
+                    <div class="as-dashboard-row"><span>Lớp học và nguồn lực</span><a asp-controller="BaoCao" asp-action="NguonLuc">Xem</a></div>
+                </div>
+                @if (Model.KpiBiGioiHan)
+                {
+                    <p class="as-muted small mt-2">Số liệu được tính trên phần dữ liệu báo cáo hiện hiển thị.</p>
+                }
+            </section>
+        }
+        else if (reception)
+        {
+            <div class="as-dashboard-kpis">
+                <a class="as-card as-kpi as-kpi-priority" asp-controller="PhongHoc" asp-action="LichNgay">
+                    <span class="as-kpi-top"><span class="as-kpi-label">Buổi trực tiếp chưa xếp phòng</span><span class="as-kpi-icon"><svg class="as-icon" aria-hidden="true"><use href="#as-icon-building"></use></svg></span></span>
+                    <strong class="as-kpi-value">@Model.BuoiOfflineChuaPhong</strong><span class="as-kpi-link">Xem lịch phòng</span>
+                </a>
+            </div>
+            <section class="as-card as-card-body as-dashboard-section">
+                <h2 class="as-card-title">Quản lý phòng học</h2><div class="as-card-divider"></div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="PhongHoc" asp-action="LichNgay" class="as-btn-primary">Lịch phòng học</a>
+                    <a asp-controller="PhongHoc" asp-action="Index" class="as-btn-outline">Danh mục phòng</a>
+                    <a asp-controller="PhongHoc" asp-action="InLich" class="as-btn-outline">In lịch phòng</a>
+                </div>
+            </section>
+        }
+        else if (student)
+        {
+            <section class="as-card as-card-body as-dashboard-section">
+                <h2 class="as-card-title">Thông tin học tập</h2><div class="as-card-divider"></div>
+                <div class="as-dashboard-list">
+                    <div class="as-dashboard-row"><span>Hồ sơ của tôi</span><a asp-controller="ThongTinCaNhan" asp-action="Index">Xem hồ sơ</a></div>
+                    <div class="as-dashboard-row"><span>Buổi học của tôi</span><a asp-controller="BuoiHocCuaToi" asp-action="Index">Xem lịch sử</a></div>
+                    <div class="as-dashboard-row"><span>Kết quả đánh giá</span><a asp-controller="KetQuaCuaToi" asp-action="Index">Xem kết quả</a></div>
+                </div>
+            </section>
+        }
+        else if (admin)
+        {
+            <section class="as-card as-card-body as-dashboard-section as-dashboard-admin">
+                <h2 class="as-card-title">Quản trị hệ thống</h2><div class="as-card-divider"></div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a class="as-btn-primary" asp-controller="QuanLyTaiKhoan" asp-action="Index">Quản lý tài khoản</a>
+                    <a class="as-btn-outline" asp-controller="QuanLyTaiKhoan" asp-action="TaoMoi">+ Tạo tài khoản</a>
+                </div>
+            </section>
+        }
+    }
+</div>

@@ -1,0 +1,64 @@
+@model AmericanStudy.Web.ViewModels.Uc2TaoChuongTrinhVm
+@{
+    ViewData["Title"] = "Thêm chương trình";
+}
+<div class="container py-4" style="max-width:850px">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none">← Danh mục chương trình</a>
+        <h1 class="h3 mt-2">Thêm chương trình đào tạo</h1>
+        <p class="text-muted">Tạo chương trình cùng ít nhất một kỹ năng và một trình độ cuối trong một giao dịch. Có thể thêm kỹ năng, trình độ khác sau.</p>
+    </div>
+    <form asp-action="TaoChuongTrinh" method="post" class="card shadow-sm">
+        @Html.AntiForgeryToken()
+        <div class="card-body p-4">
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <h2 class="h5">1. Chương trình</h2>
+            <div class="row g-3 mb-4">
+                <div class="col-md-5">
+                    <label asp-for="MaChuongTrinh" class="form-label">Mã chương trình *</label>
+                    <input asp-for="MaChuongTrinh" class="form-control" maxlength="20" placeholder="VD: IELTS" />
+                    <span asp-validation-for="MaChuongTrinh" class="text-danger"></span>
+                </div>
+                <div class="col-md-7">
+                    <label asp-for="TenChuongTrinh" class="form-label">Tên chương trình *</label>
+                    <input asp-for="TenChuongTrinh" class="form-control" maxlength="100" />
+                    <span asp-validation-for="TenChuongTrinh" class="text-danger"></span>
+                </div>
+            </div>
+            <h2 class="h5">2. Kỹ năng ban đầu</h2>
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label asp-for="MaKyNang" class="form-label">Mã kỹ năng *</label>
+                    <input asp-for="MaKyNang" class="form-control" maxlength="20" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="TenKyNang" class="form-label">Tên kỹ năng *</label>
+                    <input asp-for="TenKyNang" class="form-control" maxlength="100" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ThuTuKyNang" class="form-label">Thứ tự *</label>
+                    <input asp-for="ThuTuKyNang" class="form-control" type="number" min="1" max="255" />
+                </div>
+            </div>
+            <h2 class="h5">3. Trình độ ban đầu</h2>
+            <p class="small text-muted">Trình độ này tạm là trình độ cuối; có thể đổi trình độ cuối khi chương trình chưa phát sinh lớp.</p>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label asp-for="TenTrinhDo" class="form-label">Tên trình độ *</label>
+                    <input asp-for="TenTrinhDo" class="form-control" maxlength="50" placeholder="VD: Advanced" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ThuTuTrinhDo" class="form-label">Thứ tự *</label>
+                    <input asp-for="ThuTuTrinhDo" class="form-control" type="number" min="1" max="255" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="SoBuoiChuan" class="form-label">Buổi / kỹ năng *</label>
+                    <input asp-for="SoBuoiChuan" class="form-control" type="number" min="1" max="255" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Tạo chương trình</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

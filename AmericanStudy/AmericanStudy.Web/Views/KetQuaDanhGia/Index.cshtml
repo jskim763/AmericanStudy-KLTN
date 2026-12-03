@@ -1,0 +1,35 @@
+@model AmericanStudy.Web.ViewModels.Uc5DanhSachVm
+@{
+    ViewData["Title"] = "Tra cứu đánh giá";
+}
+<div class="container py-4" style="max-width:1050px">
+    <h2 class="text-primary">Đánh giá và tra cứu kết quả</h2>
+    <div class="mb-3">
+        <a asp-controller="CanhBao" asp-action="Index" class="btn btn-outline-primary">Xem và xử lý cảnh báo học viên</a>
+    </div>
+    <form method="get" asp-action="Index" class="card card-body mb-3">
+        <label class="form-label" for="uc5TuKhoa">Tìm theo mã, họ tên hoặc số điện thoại</label>
+        <div class="d-flex gap-2 flex-wrap as-inline-search">
+            <input id="uc5TuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control flex-grow-1" style="max-width:600px" maxlength="120" placeholder="Ví dụ: HVTEST003" />
+            <button class="btn btn-primary" type="submit">Tìm kiếm</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+        </div>
+    </form>
+    <div class="card">
+        <div class="card-header fw-semibold">Hồ sơ học viên</div>
+        <div class="table-responsive"><table class="table table-striped align-middle mb-0">
+            <thead><tr><th>Mã học viên</th><th>Họ tên</th><th>Trạng thái</th><th>Số lần đánh giá</th><th>Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var hv in Model.HocViens)
+                {
+                    <tr><td>@hv.MaHocVien</td><td>@hv.HoTen</td><td><span class="as-badge @(AsBadge.For(Convert.ToString(hv.TrangThai)).CssClass)">@(AsBadge.For(Convert.ToString(hv.TrangThai)).Text)</span></td><td>@hv.SoLanDanhGia</td>
+                        <td><a class="btn btn-outline-primary btn-sm" asp-action="ChiTiet" asp-route-hocVienId="@hv.Id">Xem phiếu điểm</a></td></tr>
+                }
+                @if (Model.HocViens.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-muted">Không có học viên phù hợp.</td></tr>
+                }
+            </tbody>
+        </table></div>
+    </div>
+</div>

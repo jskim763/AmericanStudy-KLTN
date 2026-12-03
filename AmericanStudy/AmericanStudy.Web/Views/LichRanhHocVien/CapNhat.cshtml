@@ -1,0 +1,638 @@
+
+@model AmericanStudy.Web.ViewModels.CapNhatLichRanhHocVienViewModel
+
+@{
+    ViewData["Title"] = "Cập nhật lịch rảnh học viên";
+}
+
+<div class="container py-4 mb-5">
+
+    <div class="row justify-content-center">
+        <div class="col-xl-10">
+
+            <!-- TIEU DE -->
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                    <h2 class="fw-bold text-primary mb-2">
+                        Cập nhật lịch rảnh học viên
+                    </h2>
+
+                    <p class="text-muted mb-0">
+                        Cập nhật các khung giờ học viên
+                        có thể tham gia lớp học.
+                    </p>
+                </div>
+
+                <a asp-controller="HocVien"
+                   asp-action="ChiTiet"
+                   asp-route-id="@Model.HocVienId"
+                   class="btn btn-outline-secondary">
+
+                    Quay về hồ sơ
+
+                </a>
+            </div>
+
+            <!-- THONG TIN HOC VIEN -->
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-semibold mb-0">
+                        Thông tin học viên
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <p class="text-muted small mb-1">
+                                Mã học viên
+                            </p>
+
+                            <p class="fw-semibold mb-0">
+                                @Model.MaHocVien
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <p class="text-muted small mb-1">
+                                Họ tên học viên
+                            </p>
+
+                            <p class="fw-semibold mb-0">
+                                @Model.HoTen
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- FORM LICH RANH -->
+            <form asp-controller="LichRanhHocVien"
+                  asp-action="CapNhat"
+                  asp-route-id="@Model.HocVienId"
+                  method="post"
+                  asp-antiforgery="true"
+                  id="formLichRanh">
+
+                <input asp-for="HocVienId" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <div class="d-flex justify-content-between
+                                    align-items-center flex-wrap gap-2">
+
+                            <h5 class="fw-semibold mb-0">
+                                Lịch rảnh trong tuần
+                            </h5>
+
+                            <button type="button"
+                                    id="btnThemKhung"
+                                    class="btn btn-primary btn-sm">
+
+                                + Thêm khung giờ
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="alert alert-info">
+
+                            <strong>Hướng dẫn:</strong>
+
+                            <p class="mb-0 mt-2 small">
+                                Chọn thứ trong tuần, giờ bắt đầu
+                                và giờ kết thúc.
+
+                                Giờ kết thúc phải sau giờ bắt đầu.
+                                Các khung giờ cùng thứ không được
+                                chồng lấn nhau.
+                            </p>
+
+                        </div>
+
+                        <!-- DANH SACH CAC KHUNG GIO -->
+                        <div id="danhSachKhungGio">
+
+                            @for (int i = 0;
+                                  i < Model.DanhSachKhungGio.Count;
+                                  i++)
+                            {
+                                <div class="khung-ranh border
+                                            rounded-3 p-3 mb-3">
+
+                                    <div class="d-flex
+                                                justify-content-between
+                                                align-items-center mb-3">
+
+                                        <strong>
+                                            Khung giờ
+                                            <span class="so-khung">
+                                                @(i + 1)
+                                            </span>
+                                        </strong>
+
+                                        <button type="button"
+                                                class="btn btn-outline-danger
+                                                       btn-sm xoa-khung">
+
+                                            Xóa
+
+                                        </button>
+
+                                    </div>
+
+                                    <div class="row g-3">
+
+                                        <!-- THU -->
+                                        <div class="col-md-4">
+
+                                            <label asp-for="DanhSachKhungGio[i].Thu"
+                                                   data-field="Thu"
+                                                   class="form-label fw-semibold">
+                                                Thứ
+                                            </label>
+
+                                            <select asp-for="DanhSachKhungGio[i].Thu"
+                                                    data-field="Thu"
+                                                    class="form-select"
+                                                    required>
+
+                                                <option value="">
+                                                    -- Chọn thứ --
+                                                </option>
+
+                                                <option value="2">Thứ Hai</option>
+                                                <option value="3">Thứ Ba</option>
+                                                <option value="4">Thứ Tư</option>
+                                                <option value="5">Thứ Năm</option>
+                                                <option value="6">Thứ Sáu</option>
+                                                <option value="7">Thứ Bảy</option>
+                                                <option value="8">Chủ nhật</option>
+
+                                            </select>
+
+                                            <span asp-validation-for="DanhSachKhungGio[i].Thu"
+                                                  data-field="Thu"
+                                                  class="text-danger small">
+                                            </span>
+
+                                        </div>
+
+                                        <!-- GIO BAT DAU -->
+                                        <div class="col-md-3">
+
+                                            <label asp-for="DanhSachKhungGio[i].GioBatDau"
+                                                   data-field="GioBatDau"
+                                                   class="form-label fw-semibold">
+
+                                                Giờ bắt đầu
+
+                                            </label>
+
+                                            <input asp-for="DanhSachKhungGio[i].GioBatDau"
+                                                   asp-format="{0:HH:mm}"
+                                                   data-field="GioBatDau"
+                                                   type="time"
+                                                   class="form-control"
+                                                   required />
+
+                                            <span asp-validation-for="DanhSachKhungGio[i].GioBatDau"
+                                                  data-field="GioBatDau"
+                                                  class="text-danger small">
+                                            </span>
+
+                                        </div>
+
+                                        <!-- GIO KET THUC -->
+                                        <div class="col-md-3">
+
+                                            <label asp-for="DanhSachKhungGio[i].GioKetThuc"
+                                                   data-field="GioKetThuc"
+                                                   class="form-label fw-semibold">
+
+                                                Giờ kết thúc
+
+                                            </label>
+
+                                            <input asp-for="DanhSachKhungGio[i].GioKetThuc"
+                                                   asp-format="{0:HH:mm}"
+                                                   data-field="GioKetThuc"
+                                                   type="time"
+                                                   class="form-control"
+                                                   required />
+
+                                            <span asp-validation-for="DanhSachKhungGio[i].GioKetThuc"
+                                                  data-field="GioKetThuc"
+                                                  class="text-danger small">
+                                            </span>
+
+                                        </div>
+
+                                        <div class="col-md-2
+                                                    d-flex align-items-end">
+
+                                            <span class="badge bg-light
+                                                         text-secondary border
+                                                         mb-2">
+
+                                                Hằng tuần
+
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                            }
+
+                        </div>
+
+                        <!-- THONG BAO KHI DANH SACH TRONG -->
+                        <div id="thongBaoTrong"
+                             class="alert alert-light border">
+
+                            Chưa có khung giờ rảnh nào.
+
+                            Nhấn <strong>+ Thêm khung giờ</strong>
+                            để nhập lịch rảnh.
+                        </div>
+
+                        <button type="button"
+                                id="btnThemKhungDuoi"
+                                class="btn btn-outline-primary">
+
+                            + Thêm khung giờ khác
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- XAC NHAN -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+
+                        <h5 class="fw-semibold mb-0">
+                            Xác nhận lịch rảnh
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="form-check">
+
+                            <input asp-for="DaXacNhan"
+                                   class="form-check-input"
+                                   required />
+
+                            <label asp-for="DaXacNhan"
+                                   class="form-check-label fw-semibold">
+
+                                Tôi đã xác nhận lịch rảnh
+                                với học viên
+
+                            </label>
+
+                        </div>
+
+                        <span asp-validation-for="DaXacNhan"
+                              class="text-danger small">
+                        </span>
+
+                        <div class="form-text mt-2">
+
+                            Nhân viên đào tạo cần kiểm tra
+                            lại các khung giờ rảnh với học viên
+                            trước khi lưu.
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- GHI CHU NGHIEP VU -->
+                <div class="alert alert-light border">
+
+                    <strong>Ghi chú nghiệp vụ:</strong>
+
+                    <p class="mb-0 mt-2 small text-muted">
+
+                        Lịch rảnh được lưu theo từng học viên
+                        trong hồ sơ học viên.
+
+                        Việc xác nhận lịch rảnh tại đây
+                        không thay thế việc kiểm tra lại
+                        trước mỗi lần tìm lớp phù hợp.
+
+                        Khi lưu, hệ thống sẽ ghi nhật ký
+                        khi cập nhật hồ sơ.
+
+                    </p>
+
+                </div>
+
+                <!-- NUT THAO TAC -->
+                <div class="d-flex justify-content-end
+                            flex-wrap gap-2 mt-4">
+
+                    <a asp-controller="HocVien"
+                       asp-action="ChiTiet"
+                       asp-route-id="@Model.HocVienId"
+                       class="btn btn-outline-secondary">
+
+                        Hủy
+
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        Lưu lịch rảnh
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- MAU DONG MOI DE JAVASCRIPT SAO CHEP -->
+<template id="mauKhungGio">
+
+    <div class="khung-ranh border rounded-3 p-3 mb-3">
+
+        <div class="d-flex justify-content-between
+                    align-items-center mb-3">
+
+            <strong>
+                Khung giờ
+                <span class="so-khung"></span>
+            </strong>
+
+            <button type="button"
+                    class="btn btn-outline-danger
+                           btn-sm xoa-khung">
+
+                Xóa
+
+            </button>
+
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+
+                <label data-field="Thu"
+                       class="form-label fw-semibold">
+                    Thứ
+                </label>
+
+                <select data-field="Thu"
+                        class="form-select"
+                        required>
+
+                    <option value="">-- Chọn thứ --</option>
+                    <option value="2">Thứ Hai</option>
+                    <option value="3">Thứ Ba</option>
+                    <option value="4">Thứ Tư</option>
+                    <option value="5">Thứ Năm</option>
+                    <option value="6">Thứ Sáu</option>
+                    <option value="7">Thứ Bảy</option>
+                    <option value="8">Chủ nhật</option>
+
+                </select>
+
+                <span data-field="Thu"
+                      data-valmsg-replace="true"
+                      class="field-validation-valid text-danger small">
+                </span>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label data-field="GioBatDau"
+                       class="form-label fw-semibold">
+                    Giờ bắt đầu
+                </label>
+
+                <input data-field="GioBatDau"
+                       type="time"
+                       class="form-control"
+                       required />
+
+                <span data-field="GioBatDau"
+                      data-valmsg-replace="true"
+                      class="field-validation-valid text-danger small">
+                </span>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label data-field="GioKetThuc"
+                       class="form-label fw-semibold">
+                    Giờ kết thúc
+                </label>
+
+                <input data-field="GioKetThuc"
+                       type="time"
+                       class="form-control"
+                       required />
+
+                <span data-field="GioKetThuc"
+                      data-valmsg-replace="true"
+                      class="field-validation-valid text-danger small">
+                </span>
+
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end">
+
+                <span class="badge bg-light
+                             text-secondary border mb-2">
+                    Hằng tuần
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</template>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const danhSach =
+                document.getElementById("danhSachKhungGio");
+
+            const mau =
+                document.getElementById("mauKhungGio");
+
+            const thongBaoTrong =
+                document.getElementById("thongBaoTrong");
+
+            const form =
+                document.getElementById("formLichRanh");
+
+            // Dat lai chi so lien tuc sau khi them/xoa.
+            // ASP.NET Core Model Binding can cac ten:
+            // DanhSachKhungGio[0].Thu
+            // DanhSachKhungGio[1].Thu ...
+            function danhLaiChiSo() {
+
+                const cacDong =
+                    danhSach.querySelectorAll(".khung-ranh");
+
+                cacDong.forEach(function (dong, i) {
+
+                    dong.querySelector(".so-khung")
+                        .textContent = i + 1;
+
+                    dong.querySelectorAll("[data-field]")
+                        .forEach(function (phanTu) {
+
+                            const truong =
+                                phanTu.getAttribute("data-field");
+
+                            const ten =
+                                "DanhSachKhungGio[" + i + "]." + truong;
+
+                            const ma =
+                                "DanhSachKhungGio_" + i + "__" + truong;
+
+                            if (phanTu.matches("input, select")) {
+                                phanTu.name = ten;
+                                phanTu.id = ma;
+                            }
+
+                            if (phanTu.matches("label")) {
+                                phanTu.htmlFor = ma;
+                            }
+
+                            if (phanTu.matches("span")) {
+                                phanTu.setAttribute(
+                                    "data-valmsg-for", ten
+                                );
+                            }
+
+                        });
+
+                });
+
+                thongBaoTrong.style.display =
+                    cacDong.length === 0 ? "block" : "none";
+            }
+
+            // Cap nhat bo kiem tra JavaScript
+            // sau khi them/xoa dong.
+            function lamMoiKiemTra() {
+
+                if (window.jQuery &&
+                    window.jQuery.validator &&
+                    window.jQuery.validator.unobtrusive) {
+
+                    const $form = window.jQuery(form);
+
+                    $form.removeData("validator");
+                    $form.removeData("unobtrusiveValidation");
+
+                    window.jQuery.validator.unobtrusive.parse($form);
+                }
+            }
+
+            // Them dong
+            function themKhungGio() {
+
+                const dongMoi =
+                    mau.content.firstElementChild.cloneNode(true);
+
+                danhSach.appendChild(dongMoi);
+
+                danhLaiChiSo();
+                lamMoiKiemTra();
+            }
+
+            document.getElementById("btnThemKhung")
+                .addEventListener("click", themKhungGio);
+
+            document.getElementById("btnThemKhungDuoi")
+                .addEventListener("click", themKhungGio);
+
+            // Xoa dong
+            danhSach.addEventListener("click", function (event) {
+
+                const nutXoa = event.target.closest(".xoa-khung");
+
+                if (!nutXoa) {
+                    return;
+                }
+
+                const dong = nutXoa.closest(".khung-ranh");
+
+                if (dong) {
+                    dong.remove();
+                    danhLaiChiSo();
+                    lamMoiKiemTra();
+                }
+            });
+
+            // Canh bao truoc khi luu danh sach rong.
+            form.addEventListener("submit", function (event) {
+
+                const soDong =
+                    danhSach.querySelectorAll(".khung-ranh").length;
+
+                if (soDong === 0) {
+
+                    const dongY = window.confirm(
+                        "Danh sách lịch rảnh đang trống. " +
+                        "Nếu lưu, các khung giờ hiện có sẽ bị xóa. " +
+                        "Bạn có chắc chắn muốn tiếp tục?"
+                    );
+
+                    if (!dongY) {
+                        event.preventDefault();
+                    }
+                }
+            });
+
+            // Dong bo khi moi tai trang
+            danhLaiChiSo();
+
+        });
+    </script>
+}

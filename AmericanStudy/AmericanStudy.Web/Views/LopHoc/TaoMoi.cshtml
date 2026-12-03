@@ -1,0 +1,764 @@
+
+@model AmericanStudy.Web.ViewModels.TaoLopHocViewModel
+
+@using System
+@using System.Linq
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Tạo lớp học";
+    
+    var danhSachChuongTrinh =
+        ViewBag.DanhSachChuongTrinh
+            as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+
+    var danhSachTrinhDo =
+        ViewBag.DanhSachTrinhDo
+            as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+
+    var danhSachHinhThuc =
+        ViewBag.DanhSachHinhThucLoaiLop
+            as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+
+    // Danh muc do Controller nap tu SQL Server, hien co:
+    // online - group - Suc chua 15, offline - group - Suc chua 8,
+    // online - one_on_one - Suc chua 1, offline - one_on_one - Suc chua 1.
+    // Tach 2 thanh phan de hien thi, giu ID thuc de gui ve Controller.
+    var toHopHinhThucLoaiLop = danhSachHinhThuc
+        .Select(muc =>
+        {
+            var phan = (muc.Text ?? string.Empty).Split(
+                new[] { " - " }, StringSplitOptions.None);
+
+            var sucChuaText = phan.Length > 2
+                ? phan[2].Trim().Split(' ').LastOrDefault()
+                : null;
+            int sucChua = int.TryParse(sucChuaText, out int giaTri)
+                ? giaTri
+                : 0;
+
+            return new
+            {
+                Id = muc.Value,
+                SucChua = sucChua,
+                HinhThuc = phan.Length > 0
+                    ? phan[0].Trim().ToLowerInvariant()
+                    : string.Empty,
+                LoaiLop = phan.Length > 1
+                    ? phan[1].Trim().ToLowerInvariant()
+                    : string.Empty
+            };
+        })
+        .Where(x =>
+            (x.HinhThuc == "online" || x.HinhThuc == "offline") &&
+            (x.LoaiLop == "group" || x.LoaiLop == "one_on_one") &&
+            !string.IsNullOrWhiteSpace(x.Id))
+        .ToList();
+
+    var cacHinhThuc = toHopHinhThucLoaiLop
+        .Select(x => x.HinhThuc).Distinct().ToList();
+    var cacLoaiLop = toHopHinhThucLoaiLop
+        .Select(x => x.LoaiLop).Distinct().ToList();
+
+    var danhSachGiaoVien =
+        ViewBag.DanhSachGiaoVien
+            as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+
+    var danhSachTroGiang =
+        ViewBag.DanhSachTroGiang
+            as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+
+    // Catalog cho form theo ky nang (lay tu database qua Controller).
+    var danhSachKyNang = ViewBag.DanhSachKyNang
+        as IEnumerable<AmericanStudy.Web.Models.Entities.KyNang>
+        ?? Enumerable.Empty<AmericanStudy.Web.Models.Entities.KyNang>();
+    var danhSachGvTheoKyNang = ViewBag.DanhSachGiaoVienTheoKyNang
+        as IEnumerable<AmericanStudy.Web.Models.Entities.GiangVien>
+        ?? Enumerable.Empty<AmericanStudy.Web.Models.Entities.GiangVien>();
+    // System.Text.Json encoder mac dinh escape < >; an toan khi nhung JSON trong script.
+    var jsonKyNang = System.Text.Json.JsonSerializer.Serialize(
+        danhSachKyNang.Select(k => new {
+            id = k.Id, chuongTrinhId = k.ChuongTrinhId,
+            ten = k.TenKyNang, thuTu = k.ThuTu
+        }));
+    var jsonGiaoVien = System.Text.Json.JsonSerializer.Serialize(
+        danhSachGvTheoKyNang.Select(g => new {
+            id = g.Id, kyNangId = g.KyNangId, ten = g.HoTen
+        }));
+    var jsonTroGiang = System.Text.Json.JsonSerializer.Serialize(
+        danhSachTroGiang.Select(t => new { id = t.Value, ten = t.Text }));
+    var jsonCaBanDau = System.Text.Json.JsonSerializer.Serialize(
+        Model.DanhSachCaHoc.Select(c => new {
+            kyNangId = c.KyNangId, giangVienId = c.GiangVienId,
+            troGiangId = c.TroGiangId, thu = c.Thu,
+            gioBatDau = c.GioBatDau?.ToString("HH:mm"),
+            gioKetThuc = c.GioKetThuc?.ToString("HH:mm")
+        }));
+
+    var canhBaoLichRanh =
+        ViewBag.CanhBaoLichRanh
+            as IEnumerable<string>
+        ?? Enumerable.Empty<string>();
+
+    bool coCanhBao = canhBaoLichRanh.Any();
+
+    bool daXacNhan =
+        ViewBag.XacNhanNgoaiLichRanh is bool x && x;
+    long? hocVienP1 = ViewBag.P1HocVienId is long idP1 && idP1 > 0 ? idP1 : null;
+}
+
+<div class="container py-4 mb-5">
+
+    <div class="row justify-content-center">
+        <div class="col-xl-10 col-lg-11">
+
+            <!-- TIEU DE -->
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                    <h2 class="fw-bold text-primary">
+                        Tạo lớp học
+                    </h2>
+
+                    <p class="text-muted mb-0">
+                        Khởi tạo lớp học, phân công
+                        nhân sự và thiết lập lịch học.
+                    </p>
+                </div>
+
+                <a asp-controller="LopHoc"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Quay về danh sách
+                </a>
+
+            </div>
+
+            @if (hocVienP1.HasValue)
+            {
+                <div class="alert alert-info">
+                    Bạn đang mở lớp từ chức năng Tiếp nhận và xếp lớp. Sau khi tạo thành công, hệ thống sẽ quay lại
+                    tìm lớp cho học viên đang tiếp nhận; <strong>chưa tự động xếp lớp</strong>.
+                    <a asp-controller="P1" asp-action="TimLop"
+                       asp-route-hocVienId="@hocVienP1.Value" class="alert-link">Quay lại xếp lớp</a>.
+                </div>
+            }
+
+            <!-- THONG TIN NGHIEP VU -->
+            <div class="alert alert-info">
+
+                <strong>Quy tắc tạo lớp:</strong>
+
+                <p class="mb-0 mt-2">
+                    Mỗi kỹ năng của chương trình có đúng một ca định kỳ
+                    và một giáo viên đúng chuyên môn phụ trách.
+                    Trợ giảng hỗ trợ từng kỹ năng là tùy chọn,
+                    không có chuyên môn cố định trong hồ sơ.
+                    Hệ thống sinh số buổi chuẩn cho mỗi kỹ năng.
+                    Ngày bắt đầu lớp không được trước hôm nay theo đồng hồ nghiệp vụ;
+                    buổi đầu tiên phải chưa bắt đầu khi lưu.
+                </p>
+
+            </div>
+
+            <div class="alert alert-warning">
+
+                <strong>Danh mục bài học:</strong>
+
+                <p class="mb-0 mt-2">
+                    Beginner và Intermediate cần đủ
+                    số bài từ 1 đến số buổi chuẩn cho TỪNG kỹ năng.
+
+                    Nếu danh mục chưa đầy đủ,
+                    hệ thống sẽ từ chối tạo lớp.
+
+                    Advanced không yêu cầu
+                    danh mục bài học cố định.
+                </p>
+
+            </div>
+
+            <!-- LOI KIEM TRA -->
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All"
+                     class="alert alert-danger"
+                     role="alert">
+                </div>
+            }
+
+            <!-- CANH BAO LICH RANH -->
+            @if (coCanhBao)
+            {
+                <div class="alert alert-warning">
+
+                    <h5 class="fw-bold">
+                        Cảnh báo lịch rảnh
+                    </h5>
+
+                    <p>
+                        Có ca học nằm ngoài lịch rảnh
+                        của nhân sự được phân công.
+                    </p>
+
+                    <ul class="mb-0">
+                        @foreach (var canhBao in canhBaoLichRanh)
+                        {
+                            <li>@canhBao</li>
+                        }
+                    </ul>
+
+                </div>
+            }
+
+            <!-- FORM TAO LOP -->
+            <form asp-controller="LopHoc"
+                  asp-action="TaoMoi"
+                  method="post"
+                  asp-antiforgery="true"
+                  id="formTaoLop">
+                @if (hocVienP1.HasValue)
+                {
+                    <input type="hidden" name="hocVienId" value="@hocVienP1.Value" />
+                }
+
+                <!-- ================================= -->
+                <!-- 1. THONG TIN LOP HOC -->
+                <!-- ================================= -->
+
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-semibold">
+                            1. Thông tin lớp học
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+
+                            <!-- MA LOP -->
+                            <div class="col-md-6">
+
+                                <label asp-for="MaLop"
+                                       class="form-label fw-semibold">
+                                    Mã lớp *
+                                </label>
+
+                                <input asp-for="MaLop"
+                                       class="form-control"
+                                       maxlength="20"
+                                       placeholder="VD: AS-ADV-001"
+                                       autocomplete="off"
+                                       required />
+
+                                <span asp-validation-for="MaLop"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- NGAY BAT DAU -->
+                            <div class="col-md-6">
+
+                                <label asp-for="NgayBatDau"
+                                       class="form-label fw-semibold">
+                                    Ngày bắt đầu *
+                                </label>
+
+                                <input asp-for="NgayBatDau"
+                                       asp-format="{0:yyyy-MM-dd}"
+                                       type="date"
+                                       class="form-control"
+                                       required />
+
+                                <span asp-validation-for="NgayBatDau"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+                            
+                            <!-- CHUONG TRINH DAO TAO -->
+                            <div class="col-md-6">
+
+                                <label for="chonChuongTrinh"
+                                       class="form-label fw-semibold">
+                                    Chương trình đào tạo *
+                                </label>
+                               
+<select asp-for="ChuongTrinhId"
+        id="chonChuongTrinh"
+        asp-items="danhSachChuongTrinh"
+        class="form-select"
+        required>
+    <option value="">
+        -- Chọn chương trình --
+    </option>
+</select>
+
+<span asp-validation-for="ChuongTrinhId"
+      class="text-danger small">
+</span>
+
+                            </div>
+
+                            <!-- TRINH DO -->
+                            <div class="col-md-6">
+
+                                <label asp-for="TrinhDoId"
+                                       class="form-label fw-semibold">
+                                    Trình độ *
+                                </label>
+
+                                <select asp-for="TrinhDoId"
+                                        asp-items="danhSachTrinhDo"
+                                        class="form-select"
+                                        required>
+
+                                    <option value="">
+                                        -- Chọn trình độ --
+                                    </option>
+
+                                </select>
+
+                                <span asp-validation-for="TrinhDoId"
+                                      class="text-danger small">
+                                </span>
+
+                            </div>
+
+                            <!-- HINH THUC: CHON RIENG -->
+                            <div class="col-md-6">
+
+                                <label for="chonHinhThuc"
+                                       class="form-label fw-semibold">
+                                    Hình thức học *
+                                </label>
+
+                                <select id="chonHinhThuc"
+                                        class="form-select"
+                                        required>
+                                    <option value="">
+                                        -- Chọn hình thức học --
+                                    </option>
+                                    @foreach (var hinhThuc in cacHinhThuc)
+                                    {
+                                        <option value="@hinhThuc">
+                                            @(hinhThuc == "online"
+                                                ? "Trực tuyến (Online)"
+                                                : "Trực tiếp (Offline)")
+                                        </option>
+                                    }
+                                </select>
+
+                            </div>
+
+                            <!-- LOAI LOP: CHON RIENG -->
+                            <div class="col-md-6">
+
+                                <label for="chonLoaiLop"
+                                       class="form-label fw-semibold">
+                                    Loại lớp *
+                                </label>
+
+                                <select id="chonLoaiLop"
+                                        class="form-select"
+                                        required>
+                                    <option value="">
+                                        -- Chọn loại lớp --
+                                    </option>
+                                    @foreach (var loaiLop in cacLoaiLop)
+                                    {
+                                        <option value="@loaiLop">
+                                            @(loaiLop == "group"
+                                                ? "Lớp nhóm"
+                                                : "Lớp 1–1")
+                                        </option>
+                                    }
+                                </select>
+
+                                <div class="form-text" id="sucChuaTheoLoai">
+                                    Hệ thống tự xác định sức chứa theo tổ hợp đã chọn.
+                                </div>
+
+                            </div>
+
+                            <!-- GUI ID CUA TO HOP VE CONTROLLER -->
+                            <input asp-for="HinhThucLoaiLopId"
+                                   type="hidden" />
+
+                            <div class="col-12">
+                                <span asp-validation-for="HinhThucLoaiLopId"
+                                      class="text-danger small"></span>
+                                <div id="loiToHop"
+                                     class="text-danger small d-none">
+                                    Tổ hợp hình thức và loại lớp không hợp lệ.
+                                </div>
+                            </div>
+
+                            <!-- BANG ANH XA LAY TU DANH MUC DATABASE -->
+                            <div id="duLieuToHop" hidden>
+                                @foreach (var toHop in toHopHinhThucLoaiLop)
+                                {
+                                    <span data-id="@toHop.Id"
+                                          data-hinh-thuc="@toHop.HinhThuc"
+                                          data-loai-lop="@toHop.LoaiLop"
+                                          data-suc-chua="@toHop.SucChua"></span>
+                                }
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================= -->
+                <!-- 2. PHAN CONG VA CA HOC THEO KY NANG -->
+                <!-- ================================= -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-semibold">
+                            2. Ca học và GV/TA theo từng kỹ năng
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="alert alert-info">
+                            Khi chọn chương trình, hệ thống tự tạo đúng một ca
+                            cho mỗi kỹ năng. Không thể xóa/thêm ca tùy ý.
+                            Chỉ GV đúng chuyên môn được chọn;
+                            TA không có kỹ năng chuyên môn cố định.
+                            Hai ca cùng thứ không được chồng giờ.
+                        </div>
+                        <div id="danhSachCaHoc"></div>
+                        <div id="thongBaoKhongCoCa" class="alert alert-warning">
+                            Hãy chọn chương trình để hiển thị các kỹ năng.
+                        </div>
+                    </div>
+                </div>
+                <!-- ================================= -->
+
+                <!-- 4. XAC NHAN CANH BAO LICH RANH -->
+                <!-- ================================= -->
+
+                @if (coCanhBao)
+                {
+                    <div class="card border-warning mb-4">
+
+                        <div class="card-header bg-warning-subtle">
+                            <h5 class="mb-0">
+                                4. Xác nhận cảnh báo lịch rảnh
+                            </h5>
+                        </div>
+
+                        <div class="card-body">
+
+                            <div class="form-check">
+
+                                <input type="checkbox"
+                                       id="xacNhanNgoaiLichRanh"
+                                       name="xacNhanNgoaiLichRanh"
+                                       value="true"
+                                       checked="@daXacNhan"
+                                       class="form-check-input" />
+
+                                <label for="xacNhanNgoaiLichRanh"
+                                       class="form-check-label">
+
+                                    Tôi đã kiểm tra cảnh báo
+                                    ngoài lịch rảnh và đồng ý
+                                    tiếp tục tạo lớp.
+
+                                </label>
+
+                            </div>
+
+                            <p class="small text-muted mt-2 mb-0">
+                                Xác nhận này không bỏ qua
+                                kiểm tra trùng lịch dạy.
+                            </p>
+
+                        </div>
+                    </div>
+                }
+
+                <!-- ================================= -->
+                <!-- 5. THONG TIN KHI LUU -->
+                <!-- ================================= -->
+
+                <div class="alert alert-light border mb-4">
+
+                    <strong>
+                        Dữ liệu được tạo khi lưu thành công
+                    </strong>
+
+                    <p class="small text-muted mb-0 mt-2">
+
+                        Hệ thống tạo hồ sơ lớp học,
+                        các ca học trong tuần,
+                        phân công GV/TA cho từng kỹ năng.
+                        Sau đó sinh số buổi chuẩn cho MỖI kỹ năng,
+                        gắn mỗi buổi với ca gốc, và ghi nhật ký.
+
+                        Phòng học Offline sẽ được
+                        xếp riêng cho từng buổi.
+
+                    </p>
+
+                </div>
+
+                <!-- NUT THAO TAC -->
+                <div class="d-flex justify-content-end
+                            gap-2 flex-wrap mt-4">
+
+                    <a asp-controller="LopHoc"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Hủy
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Tạo lớp học
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- ================================= -->
+<!-- Mẫu ca: 1 khối cho mỗi kỹ năng do JS dựng từ danh mục DB -->
+<template id="mauCaHoc">
+    <div class="ca-hoc border rounded p-3 mb-3">
+        <h6 class="fw-semibold ten-ky-nang"></h6>
+        <input type="hidden" name="DanhSachCaHoc[__INDEX__].KyNangId" class="id-ky-nang" />
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Giáo viên đúng chuyên môn *</label>
+                <select name="DanhSachCaHoc[__INDEX__].GiangVienId"
+                        class="form-select chon-giao-vien" required></select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Trợ giảng hỗ trợ (tùy chọn)</label>
+                <select name="DanhSachCaHoc[__INDEX__].TroGiangId"
+                        class="form-select chon-tro-giang"></select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Thứ *</label>
+                <select name="DanhSachCaHoc[__INDEX__].Thu" class="form-select chon-thu" required>
+                    <option value="">-- Chọn thứ --</option>
+                    <option value="2">Thứ Hai</option>
+                    <option value="3">Thứ Ba</option>
+                    <option value="4">Thứ Tư</option>
+                    <option value="5">Thứ Năm</option>
+                    <option value="6">Thứ Sáu</option>
+                    <option value="7">Thứ Bảy</option>
+                    <option value="8">Chủ nhật</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Giờ bắt đầu *</label>
+                <input type="time" name="DanhSachCaHoc[__INDEX__].GioBatDau"
+                       class="form-control gio-bat-dau" step="60" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Giờ kết thúc *</label>
+                <input type="time" name="DanhSachCaHoc[__INDEX__].GioKetThuc"
+                       class="form-control gio-ket-thuc" step="60" required />
+            </div>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const danhSach = document.getElementById("danhSachCaHoc");
+            const mau = document.getElementById("mauCaHoc");
+            const form = document.getElementById("formTaoLop");
+            const chonChuongTrinh = document.getElementById("chonChuongTrinh");
+            const chonTrinhDo = document.getElementById("TrinhDoId");
+            const thongBaoTrong = document.getElementById("thongBaoKhongCoCa");
+            const kyNangs = @Html.Raw(jsonKyNang);
+            const giaoViens = @Html.Raw(jsonGiaoVien);
+            const troGiangs = @Html.Raw(jsonTroGiang);
+            const caBanDau = @Html.Raw(jsonCaBanDau);
+
+            // Loc trinh do, giu lai gia tri khi POST loi.
+            const tatCaTrinhDo = Array.from(chonTrinhDo.options)
+                .filter(o => o.value !== "")
+                .map(o => ({ id: o.value, ten: o.text.trim() }));
+            const trinhDoBanDau = chonTrinhDo.value;
+            if (trinhDoBanDau && !chonChuongTrinh.value) {
+                const t = tatCaTrinhDo.find(x => x.id === trinhDoBanDau);
+                const ct = Array.from(chonChuongTrinh.options).find(o =>
+                    o.value && t && t.ten.startsWith(o.text.trim() + " - "));
+                if (ct) chonChuongTrinh.value = ct.value;
+            }
+            function locTrinhDo(giuLai) {
+                const truoc = giuLai ? trinhDoBanDau : "";
+                const chon = chonChuongTrinh.selectedOptions[0];
+                const tienTo = chon && chon.value ? chon.text.trim() + " - " : null;
+                chonTrinhDo.replaceChildren(new Option("-- Chọn trình độ --", ""));
+                if (tienTo) tatCaTrinhDo.filter(x => x.ten.startsWith(tienTo))
+                    .forEach(x => chonTrinhDo.add(new Option(
+                        x.ten.slice(tienTo.length), x.id)));
+                if (truoc && Array.from(chonTrinhDo.options)
+                    .some(x => x.value === truoc)) chonTrinhDo.value = truoc;
+            }
+
+            // Hai o hinh thuc + loai lop: giu nguyen ID to hop that tu database.
+            const chonHinhThuc = document.getElementById("chonHinhThuc");
+            const chonLoaiLop = document.getElementById("chonLoaiLop");
+            const idToHop = document.getElementById("HinhThucLoaiLopId");
+            const thongBaoToHop = document.getElementById("loiToHop");
+            const thongBaoSucChua = document.getElementById("sucChuaTheoLoai");
+            const danhMucToHop = Array.from(document.querySelectorAll("#duLieuToHop [data-id]"));
+            const toHopBanDau = danhMucToHop.find(x => x.dataset.id === idToHop.value);
+            if (toHopBanDau) {
+                chonHinhThuc.value = toHopBanDau.dataset.hinhThuc;
+                chonLoaiLop.value = toHopBanDau.dataset.loaiLop;
+            }
+            function dongBoToHop() {
+                const hinhThuc = chonHinhThuc.value;
+                const loaiLop = chonLoaiLop.value;
+                const toHop = danhMucToHop.find(x =>
+                    x.dataset.hinhThuc === hinhThuc &&
+                    x.dataset.loaiLop === loaiLop);
+                idToHop.value = toHop ? toHop.dataset.id : "";
+                thongBaoToHop.classList.toggle("d-none",
+                    !(hinhThuc && loaiLop) || Boolean(toHop));
+                thongBaoSucChua.textContent = toHop
+                    ? "Sức chứa: " + toHop.dataset.sucChua + " học viên."
+                    : "Chọn cả hình thức và loại lớp.";
+            }
+            chonHinhThuc.addEventListener("change", dongBoToHop);
+            chonLoaiLop.addEventListener("change", dongBoToHop);
+            dongBoToHop();
+
+            // So buoi/ky nang dua theo trinh do duoc chon.
+            function soBuoiMoiKyNang() {
+                const opt = chonTrinhDo.selectedOptions[0];
+                const match = opt && opt.text.match(/(\d+)\s*buoi/i);
+                return match ? Number(match[1]) : 0;
+            }
+            function luuCaHienTai() {
+                const result = new Map();
+                danhSach.querySelectorAll(".ca-hoc").forEach(ca => {
+                    const kyId = ca.querySelector(".id-ky-nang").value;
+                    result.set(kyId, {
+                        giangVienId: ca.querySelector(".chon-giao-vien").value,
+                        troGiangId: ca.querySelector(".chon-tro-giang").value,
+                        thu: ca.querySelector(".chon-thu").value,
+                        gioBatDau: ca.querySelector(".gio-bat-dau").value,
+                        gioKetThuc: ca.querySelector(".gio-ket-thuc").value
+                    });
+                });
+                return result;
+            }
+            let khoiPhucBanDau = new Map(caBanDau
+                .filter(c => c.kyNangId != null)
+                .map(c => [String(c.kyNangId), c]));
+            function dongBoCa(giuLai) {
+                const daNhap = giuLai ? khoiPhucBanDau : new Map();
+                const idCt = chonChuongTrinh.value;
+                const ds = kyNangs.filter(k => String(k.chuongTrinhId) === idCt)
+                    .sort((a, b) => a.thuTu - b.thuTu || a.id - b.id);
+                danhSach.replaceChildren();
+                ds.forEach((k, index) => {
+                    const html = mau.innerHTML.replaceAll("__INDEX__", String(index));
+                    const fragment = document.createElement("div");
+                    fragment.innerHTML = html;
+                    const ca = fragment.firstElementChild;
+                    ca.querySelector(".ten-ky-nang").textContent =
+                        "Kỹ năng: " + k.ten;
+                    ca.querySelector(".id-ky-nang").value = String(k.id);
+                    const selectGv = ca.querySelector(".chon-giao-vien");
+                    selectGv.add(new Option("-- Chọn GV đúng chuyên môn --", ""));
+                    giaoViens.filter(g => String(g.kyNangId) === String(k.id))
+                        .forEach(g => selectGv.add(new Option(
+                            g.ten + " (ID " + g.id + ")", String(g.id))));
+                    const selectTa = ca.querySelector(".chon-tro-giang");
+                    selectTa.add(new Option("-- Không có trợ giảng --", ""));
+                    troGiangs.forEach(t => selectTa.add(new Option(t.ten, String(t.id))));
+                    const old = daNhap.get(String(k.id));
+                    if (old) {
+                        selectGv.value = old.giangVienId == null ? "" : String(old.giangVienId);
+                        selectTa.value = old.troGiangId == null ? "" : String(old.troGiangId);
+                        ca.querySelector(".chon-thu").value = old.thu == null ? "" : String(old.thu);
+                        ca.querySelector(".gio-bat-dau").value = old.gioBatDau || "";
+                        ca.querySelector(".gio-ket-thuc").value = old.gioKetThuc || "";
+                    }
+                    danhSach.appendChild(ca);
+                });
+                thongBaoTrong.classList.toggle("d-none", ds.length > 0);
+                thongBaoTrong.textContent = ds.length
+                    ? "" : "Chương trình chưa có danh mục kỹ năng; không thể tạo lớp.";
+            }
+            chonChuongTrinh.addEventListener("change", () => {
+                locTrinhDo(false);
+                // Khong chuyen lich cu sang chuong trinh moi.
+                khoiPhucBanDau = new Map();
+                dongBoCa(false);
+            });
+            locTrinhDo(true);
+            dongBoCa(true);
+
+            form.addEventListener("submit", function (event) {
+                const cacCa = Array.from(danhSach.querySelectorAll(".ca-hoc"));
+                const dsKyNang = kyNangs.filter(k =>
+                    String(k.chuongTrinhId) === chonChuongTrinh.value);
+                if (!dsKyNang.length || cacCa.length !== dsKyNang.length) {
+                    event.preventDefault();
+                    alert("Phải có đúng một ca cho mỗi kỹ năng của chương trình.");
+                    return;
+                }
+                const caDaNhap = [];
+                for (const ca of cacCa) {
+                    const gv = ca.querySelector(".chon-giao-vien");
+                    const thu = ca.querySelector(".chon-thu");
+                    const batDau = ca.querySelector(".gio-bat-dau");
+                    const ketThuc = ca.querySelector(".gio-ket-thuc");
+                    if (!gv.value || !thu.value || !batDau.value || !ketThuc.value ||
+                        ketThuc.value <= batDau.value) {
+                        event.preventDefault();
+                        alert("Vui lòng nhập đủ GV, thứ, giờ và kiểm tra giờ kết thúc.");
+                        return;
+                    }
+                    caDaNhap.push({ thu: thu.value, bd: batDau.value, kt: ketThuc.value });
+                }
+                for (let i = 0; i < caDaNhap.length; i++) {
+                    for (let j = i + 1; j < caDaNhap.length; j++) {
+                        if (caDaNhap[i].thu === caDaNhap[j].thu &&
+                            caDaNhap[i].bd < caDaNhap[j].kt &&
+                            caDaNhap[j].bd < caDaNhap[i].kt) {
+                            event.preventDefault();
+                            alert("Các ca cùng thứ không được chồng giờ.");
+                            return;
+                        }
+                    }
+                }
+                if (!idToHop.value) {
+                    event.preventDefault();
+                    alert("Vui lòng chọn hình thức và loại lớp hợp lệ.");
+                    return;
+                }
+                const n = soBuoiMoiKyNang();
+                const tong = n * cacCa.length;
+                if (!window.confirm("Xác nhận tạo lớp và sinh " + tong +
+                    " buổi (" + n + " buổi × " + cacCa.length + " kỹ năng)?"))
+                    event.preventDefault();
+            });
+        });
+    </script>
+}

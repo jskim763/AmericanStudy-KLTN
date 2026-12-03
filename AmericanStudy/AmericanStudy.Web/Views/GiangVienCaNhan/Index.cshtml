@@ -1,0 +1,85 @@
+@model AmericanStudy.Web.ViewModels.G5GiangVienCaNhanVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Thông tin cá nhân";
+    var hoSo = Model.HoSo;
+}
+<div class="container py-4">
+    <h2 class="text-primary">Thông tin cá nhân của tôi</h2>
+    @if (hoSo == null)
+    {
+        <div class="alert alert-warning" role="alert">
+            Tài khoản chưa được liên kết với hồ sơ giảng viên hợp lệ. Vui lòng liên hệ nhân viên đào tạo.
+        </div>
+    }
+    else
+    {
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Hồ sơ giảng viên (chỉ đọc)</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Họ tên</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(hoSo.HoTen) ? "Chưa có" : hoSo.HoTen)</dd>
+                    <dt class="col-sm-4">Loại giảng viên</dt>
+                    <dd class="col-sm-8"><span class="as-badge @AsBadge.For(hoSo.Loai).CssClass">@AsBadge.For(hoSo.Loai).Text</span></dd>
+                    <dt class="col-sm-4">Số điện thoại</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(hoSo.SoDienThoai) ? "Chưa có" : hoSo.SoDienThoai)</dd>
+                    <dt class="col-sm-4">Email</dt>
+                    <dd class="col-sm-8 text-break">@(string.IsNullOrWhiteSpace(hoSo.Email) ? "Chưa có" : hoSo.Email)</dd>
+                    <dt class="col-sm-4">Kỹ năng chuyên môn</dt>
+                    <dd class="col-sm-8">
+                        @if (hoSo.Loai == LoaiGiangVien.Assistant)
+                        {
+                            <span>Không áp dụng đối với trợ giảng</span>
+                        }
+                        else if (string.IsNullOrWhiteSpace(hoSo.TenKyNang))
+                        {
+                            <span>Chưa xác định</span>
+                        }
+                        else
+                        {
+                            <span>@(string.IsNullOrWhiteSpace(hoSo.TenChuongTrinh)
+                                ? hoSo.TenKyNang : hoSo.TenChuongTrinh + " – " + hoSo.TenKyNang)</span>
+                        }
+                    </dd>
+                    <dt class="col-sm-4">Link học Online</dt>
+                    <dd class="col-sm-8 text-break">@(string.IsNullOrWhiteSpace(hoSo.LinkOnline) ? "Chưa có" : hoSo.LinkOnline)</dd>
+                    <dt class="col-sm-4">Trạng thái giảng dạy</dt>
+                    <dd class="col-sm-8">
+                        <span class="as-badge @(hoSo.DangGiangDay ? "as-badge-success" : "as-badge-muted")">@(hoSo.DangGiangDay ? "Đang giảng dạy" : "Đã ngừng dạy")</span>
+                    </dd>
+                    <dt class="col-sm-4">Ngày ngừng dạy</dt>
+                    <dd class="col-sm-8">@(hoSo.NgayNgungDay?.ToString("dd/MM/yyyy") ?? "Chưa có")</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Lịch rảnh trong tuần (@Model.LichRanh.Count)</div>
+            <div class="card-body pb-0">
+                <p class="text-muted">Khung giờ rảnh đã đăng ký, không phải lịch giảng dạy được phân công.</p>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0">
+                    <thead><tr><th scope="col">Thứ</th><th scope="col">Giờ bắt đầu</th><th scope="col">Giờ kết thúc</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.LichRanh)
+                    {
+                        <tr>
+                            <td>@(item.Thu == 8 ? "Chủ nhật" : "Thứ " + item.Thu)</td>
+                            <td>@item.GioBatDau.ToString("HH:mm")</td>
+                            <td>@item.GioKetThuc.ToString("HH:mm")</td>
+                        </tr>
+                    }
+                    @if (Model.LichRanh.Count == 0)
+                    {
+                        <tr><td colspan="3" class="text-muted">Chưa ghi nhận lịch rảnh.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="alert alert-info mb-0" role="note">
+            Vui lòng liên hệ nhân viên đào tạo nếu cần cập nhật thông tin cá nhân hoặc lịch rảnh.
+        </div>
+    }
+</div>

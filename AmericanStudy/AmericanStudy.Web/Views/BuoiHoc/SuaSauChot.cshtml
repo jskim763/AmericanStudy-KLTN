@@ -1,0 +1,51 @@
+@model AmericanStudy.Web.ViewModels.Uc4SuaSauChotVm
+@{
+    ViewData["Title"] = "Hiệu chỉnh sau chốt";
+}
+<div class="container py-4">
+    <a asp-action="ChiTiet" asp-route-id="@Model.BuoiHocId" class="text-decoration-none">← Chi tiết buổi</a>
+    <h1 class="h3 mt-3 text-primary">Hiệu chỉnh sau chốt — @Model.MaLop</h1>
+    <p class="text-muted">Buổi #@Model.BuoiHocId · @Model.Ngay.ToString("dd/MM/yyyy")</p>
+    @if (TempData["UC4_ERROR"] is string loi)
+    {
+        <div class="alert alert-danger">@loi</div>
+    }
+    <div class="alert alert-warning">
+        Chỉ NVĐT được sửa <strong>ghi chú buổi, nhận xét và điểm làm bài</strong>, phải ghi lý do.
+        Có mặt/Vắng, loại lượt, bài học và thời điểm chốt không thay đổi. Mọi thay đổi được ghi nhật ký.
+    </div>
+    <form asp-action="SuaSauChot" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="BuoiHocId" />
+        <input type="hidden" asp-for="AnhChup" />
+        <div class="mb-3">
+            <label asp-for="LyDo" class="form-label">Lý do hiệu chỉnh (bắt buộc)</label>
+            <textarea asp-for="LyDo" class="form-control" rows="2" minlength="10" maxlength="255" required></textarea>
+        </div>
+        <div class="mb-3">
+            <label asp-for="GhiChuBuoi" class="form-label">Ghi chú buổi</label>
+            <textarea asp-for="GhiChuBuoi" class="form-control" rows="3" maxlength="500"></textarea>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle">
+                <thead><tr><th>Học viên</th><th>Điểm danh (không sửa)</th><th>Nhận xét</th><th>Điểm làm bài</th></tr></thead>
+                <tbody>
+                @for (int i = 0; i < Model.DanhSach.Count; i++)
+                {
+                    <tr>
+                        <td>
+                            <input type="hidden" asp-for="DanhSach[i].LuotId" />
+                            @Model.DanhSach[i].MaHocVien<br />
+                            <span class="text-muted small">@Model.DanhSach[i].HoTen</span>
+                        </td>
+                        <td>@(Model.DanhSach[i].CoMat == true ? "Có mặt" : "Vắng")</td>
+                        <td><textarea asp-for="DanhSach[i].NhanXet" class="form-control" rows="2" maxlength="1000"></textarea></td>
+                        <td><input asp-for="DanhSach[i].DiemLamBai" type="number" step="0.01" min="0" max="999.99" class="form-control" /></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <button class="btn btn-primary" type="submit" onclick="return confirm('Lưu hiệu chỉnh sau chốt và lý do vào nhật ký?');">Lưu hiệu chỉnh</button>
+    </form>
+</div>

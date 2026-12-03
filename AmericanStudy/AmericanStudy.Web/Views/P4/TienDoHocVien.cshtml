@@ -1,0 +1,169 @@
+@model AmericanStudy.Web.ViewModels.P4TienDoHocVienVm
+@{
+    ViewData["Title"] = "Tiến độ học viên theo kỹ năng";
+}
+<div class="container my-4" style="max-width:1100px">
+    <a asp-controller="P4" asp-action="ChiTiet" asp-route-lopHocId="@Model.LopHocId" class="text-decoration-none">← Trở về đối chiếu lớp @Model.MaLop</a>
+    <h2 class="text-primary mt-3">Tiến độ từng học viên</h2>
+    <h5>@Model.MaHocVien – @Model.HoTen</h5>
+    <p class="text-muted">Lớp @Model.MaLop · @Model.TenChuongTrinh / @Model.TenTrinhDoLop · Đối chiếu giờ thật Việt Nam: @Model.NgayDoiChieu.ToString("dd/MM/yyyy")</p>
+
+    <div class="alert alert-info">
+        <strong>Trang tiến độ – Chỉ đọc:</strong> trang này không chuyển lớp, không đổi trình độ, không thêm lượt học bù, không thay hợp đồng và không chốt danh sách. Xác nhận hoàn thành lớp là bước riêng. Quyết định cho từng học viên thực hiện ở trang xác nhận, chỉ khi lớp đã hoàn thành và có lớp mới phù hợp.
+    </div>
+
+    @if (!Model.LaAdvanced && Model.LopDaXacNhanBr08)
+    {
+        <p><a asp-controller="P4" asp-action="XuLyHocVien" asp-route-lopHocId="@Model.LopHocId"
+              asp-route-hocVienId="@Model.HocVienId" class="btn btn-outline-danger">Đối chiếu và xử lý lên trình độ</a></p>
+    }
+    @if (Model.DangBatGioGia)
+    {
+        <div class="alert alert-warning">Môi trường đang bật Time Test. Số liệu ở đây vẫn đối chiếu theo <strong>giờ thật Việt Nam</strong>; không được dùng để ghi quyết định lên trình độ.</div>
+    }
+    @if (Model.DangChoNgayVao)
+    {
+        <div class="alert alert-warning">Học viên mới được xếp vào lớp từ @Model.NgayVao.ToString("dd/MM/yyyy") (tương lai). Không xem là đang học tại lớp ở ngày đối chiếu.</div>
+    }
+    @if (Model.DaRoiLopCu)
+    {
+        <div class="alert alert-secondary">Giai đoạn lớp này đã kết thúc. Trang đang đối chiếu <strong>lịch sử</strong>; trình độ hiện tại của học viên có thể đã thay đổi theo quyết định xử lý lên trình độ.</div>
+    }
+    @if (!Model.TrinhDoHocVienKhopLop)
+    {
+        <div class="alert alert-danger">Trình độ hiện tại của học viên khác trình độ lớp. Phải kiểm tra lịch sử thay đổi trước khi xử lý lên trình độ.</div>
+    }
+    @if (!Model.CoHopDongHieuLuc)
+    {
+        <div class="alert alert-warning">Không tìm được hợp đồng đúng chương trình có hiệu lực hôm nay. Cần kiểm tra Tiếp nhận và Đổi hợp đồng trước khi xếp lớp mới.</div>
+    }
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">1. Thông tin đối chiếu</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Trình độ học viên hiện tại</dt><dd class="col-sm-7">@Model.TenTrinhDoHienTai</dd>
+                <dt class="col-sm-5">Trạng thái học viên</dt><dd class="col-sm-7">@Model.TrangThaiHocVien</dd>
+                <dt class="col-sm-5">Ngày vào lớp / ngày ra</dt>
+                <dd class="col-sm-7">@Model.NgayVao.ToString("dd/MM/yyyy") / @(Model.NgayRa?.ToString("dd/MM/yyyy") ?? "Chưa kết thúc")</dd>
+                <dt class="col-sm-5">Lớp đã xác nhận hoàn thành</dt>
+                <dd class="col-sm-7">@(Model.LopDaXacNhanBr08 ? Model.NgayXacNhanLop?.ToString("dd/MM/yyyy") : "Chưa")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">2. Lượt Có mặt hợp lệ theo từng kỹ năng</div>
+        <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Kỹ năng</th><th>Đã học hợp lệ</th><th>Lớp chính</th><th>Học bù</th>
+                        @if (!Model.LaAdvanced)
+                        {
+                            <th>Bài danh mục đã học</th><th>Đủ 15 lượt?</th>
+                        }
+                        <th>Cần rà soát</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var k in Model.KyNangs)
+                {
+                    <tr>
+                        <td class="fw-semibold">@k.TenKyNang</td>
+                        <td>@k.SoLuotCoMatHopLe @(Model.LaAdvanced ? "(tích lũy nhiều khóa)" : "/ 15")</td>
+                        <td>@k.SoLuotChinh</td>
+                        <td>@k.SoLuotHocBu</td>
+                        @if (!Model.LaAdvanced)
+                        {
+                            <td>@k.SoBaiDaCoMat / @k.SoBaiTrongDanhMuc</td>
+                            <td>@(k.Du15Luot ? "Đủ lượt" : "Chưa đủ")</td>
+                        }
+                        <td>@k.SoLuotKhongDuDieuKien bất thường; @k.SoLuotChotTuongLai chốt tương lai</td>
+                    </tr>
+                }
+                @if (Model.KyNangs.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-danger">Chưa cấu hình kỹ năng của chương trình.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body">
+            <p class="mb-0 small text-muted">Chỉ tính lượt <strong>Có mặt</strong> tại buổi <strong>Đã chốt và đã diễn ra</strong> thuộc đúng trình độ, kỹ năng. Đếm riêng lượt chính và lượt học bù hợp lệ; bỏ lượt xóa mềm, vắng, pending, cancelled, chốt trong tương lai hoặc sai bài mục tiêu. Đây là số lượt <strong>của học viên</strong>, không phải số buổi đã dạy của lớp.</p>
+            @if (Model.SoLuotKhongThuocKyNangLop > 0)
+            {
+                <p class="text-danger small mt-2 mb-0">Có @Model.SoLuotKhongThuocKyNangLop lượt thuộc kỹ năng không nằm trong chương trình lớp; cần rà soát dữ liệu.</p>
+            }
+        </div>
+    </div>
+
+    @if (!Model.LaAdvanced)
+    {
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">3. Bài chưa có lượt Có mặt (theo từng kỹ năng)</div>
+            <div class="card-body">
+                <p class="text-muted small">Danh sách dựa trên danh mục bài học của trình độ lớp. <strong>Đã dạy ở lớp cũ</strong> nhưng chưa Có mặt mới là gợi ý rà soát học bù. <strong>Chưa được lớp cũ dạy</strong> không tự động coi là bài đã bỏ lỡ hay được phép xếp bù ngay. Học bù từng bài ở trình độ cũ cần được chức năng xếp học bù hỗ trợ trước khi xác nhận.</p>
+                @if (!Model.DanhMucBaiDayDu)
+                {
+                    <div class="alert alert-warning">Danh mục chưa đúng 15 bài cho mỗi kỹ năng. Chưa thể dùng dữ liệu này để quyết định tự động lên trình độ; cần kiểm tra Danh mục bài học trước.</div>
+                }
+                @foreach (var k in Model.KyNangs)
+                {
+                    <h6 class="mt-3">@k.TenKyNang – @k.BaiChuaCoMat.Count bài chưa Có mặt, trong đó @k.SoBaiLopCuDaDayChuaHoc bài lớp cũ đã dạy</h6>
+                    @if (k.BaiChuaCoMat.Count == 0)
+                    {
+                        <p class="text-success small">Không còn bài chưa Có mặt trong danh mục hiện tại.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead><tr><th>STT</th><th>Bài học</th><th>Trạng thái đối chiếu</th></tr></thead>
+                                <tbody>
+                                @foreach (var bai in k.BaiChuaCoMat)
+                                {
+                                    <tr>
+                                        <td>@bai.SoThuTu</td>
+                                        <td>@bai.TenBai</td>
+                                        <td>@(bai.LopCuDaDayBaiNay ? "Lớp cũ đã dạy – cần đối chiếu bù" : "Lớp cũ chưa dạy – chưa kết luận thiếu")</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">@(Model.LaAdvanced ? "3. Advanced – kết luận đối chiếu" : "4. Gợi ý bước xử lý tiếp theo (chỉ đọc)")</div>
+        <div class="card-body">
+            @if (Model.LaAdvanced)
+            {
+                <div class="alert alert-info mb-0">Advanced là trình độ cuối: <strong>không lên trình độ</strong> và không áp dụng xử lý lên trình độ mới. Các lượt ở bảng là lịch sử tích lũy; việc chốt khóa Advanced 15 buổi/kỹ năng và nối khóa tiếp theo phải được đối chiếu theo từng khóa riêng trong chức năng mở khóa Advanced tiếp theo.</div>
+            }
+            else if (!Model.LopDaXacNhanBr08)
+            {
+                <div class="alert alert-warning mb-0">Lớp chưa xác nhận đủ buổi đã dạy. Chỉ đối chiếu tiến độ học viên; chưa được xử lý chuyển trình độ.</div>
+            }
+            else if (Model.DangChoNgayVao || !Model.TrinhDoHocVienKhopLop || !Model.CoHopDongHieuLuc || Model.CoDuLieuCanRasoat || !Model.DanhMucBaiDayDu)
+            {
+                <div class="alert alert-warning mb-0">Có điều kiện cần rà soát trước khi xử lý lên trình độ (ngày vào, trình độ, hợp đồng, dữ liệu điểm danh hoặc danh mục). Không phát sinh thao tác ghi.</div>
+            }
+            else if (Model.Du15MoiKyNang && !Model.CoBaiTrongDanhMucChuaHoc)
+            {
+                <div class="alert alert-success mb-0">Học viên đã đủ 15 lượt hợp lệ ở từng kỹ năng và đã Có mặt ở tất cả bài trong danh mục. Bước tiếp theo phải tạo hoặc tìm lớp trình độ mới qua Tạo lớp / Tiếp nhận, kiểm tra hợp đồng, lịch rảnh và sĩ số rồi mới ghi quyết định lên trình độ.</div>
+            }
+            else if (Model.Du15MoiKyNang)
+            {
+                <div class="alert alert-warning mb-0">Học viên đã đủ 15 lượt Có mặt theo từng kỹ năng nhưng <strong>vẫn còn bài chưa có lượt Có mặt</strong>. Phải đối chiếu riêng các bài này; không tự đồng nhất số lượt với việc học đủ từng bài. Hai phương án xử lý và điều kiện xếp học bù phải được xác nhận trước khi ghi quyết định.</div>
+            }
+            else
+            {
+                <div class="alert alert-warning mb-0">Học viên còn thiếu lượt và/hoặc bài đã dạy. Có hai nhánh cần NVĐT và học viên quyết định: <strong>Lên trình độ mới và bù bài còn thiếu</strong> ở trình độ cũ; hoặc <strong>giữ trình độ cũ</strong> và tìm lớp khác để học tiếp. Nếu chưa có lớp phù hợp thì xử lý chờ xếp lớp qua chức năng Tiếp nhận và xếp lớp. Xem trang xử lý học viên để chọn nhánh khi đủ các điều kiện an toàn.</div>
+            }
+        </div>
+    </div>
+</div>

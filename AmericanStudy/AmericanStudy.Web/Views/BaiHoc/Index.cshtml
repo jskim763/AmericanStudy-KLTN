@@ -1,0 +1,143 @@
+@model AmericanStudy.Web.ViewModels.Uc2DanhSachBaiHocVm
+@{
+    ViewData["Title"] = "Danh mục bài học";
+}
+<div class="container py-4">
+    <a asp-controller="DanhMucDaoTao" asp-action="Index" class="text-decoration-none">← Danh mục chương trình</a>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 my-3">
+        <div>
+            <h1 class="h3 mb-1">Danh mục bài học</h1>
+            <div class="text-muted">Beginner / Intermediate: bài học theo từng chương trình – trình độ – kỹ năng</div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="NhapNhanh" class="btn btn-success">Nhập nhanh 15 bài</a>
+            <a asp-action="TaoMoi" class="btn btn-primary">Thêm bài học</a>
+        </div>
+    </div>
+    @if (TempData["Uc2ThongBao"] is string ok)
+    {
+        <div class="alert alert-success" role="status">@ok</div>
+    }
+    @if (TempData["Uc2Loi"] is string err)
+    {
+        <div class="alert alert-danger" role="alert">@err</div>
+    }
+    <form asp-action="Index" method="get" class="row g-2 align-items-end mb-4 border rounded p-3">
+        <div class="col-md-4">
+            <label for="ct" class="form-label">Chương trình</label>
+            <select class="form-select" name="chuongTrinhId" id="ct">
+                <option value="">Tất cả</option>
+                @foreach (var c in Model.ChuongTrinhs)
+                {
+                    <option value="@c.Id" selected="@(Model.ChuongTrinhId == c.Id)">@c.TenChuongTrinh</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="td" class="form-label">Trình độ</label>
+            <select class="form-select" name="trinhDoId" id="td">
+                <option value="">Tất cả</option>
+                @foreach (var t in Model.TrinhDos)
+                {
+                    <option value="@t.Id" data-program="@t.ChuongTrinhId" selected="@(Model.TrinhDoId == t.Id)">@t.ChuongTrinh.TenChuongTrinh - @t.TenTrinhDo</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="kn" class="form-label">Kỹ năng</label>
+            <select class="form-select" name="kyNangId" id="kn">
+                <option value="">Tất cả</option>
+                @foreach (var k in Model.KyNangs)
+                {
+                    <option value="@k.Id" data-program="@k.ChuongTrinhId" selected="@(Model.KyNangId == k.Id)">@k.ChuongTrinh.TenChuongTrinh - @k.TenKyNang</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-outline-primary w-100">Lọc</button></div>
+    </form>
+    <section class="card mb-4 shadow-sm">
+        <div class="card-header fw-semibold">Kiểm kê bài học cần bổ sung (chuẩn đủ bài trước khi tạo lớp Beginner / Intermediate)</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>Chương trình</th><th>Trình độ</th><th>Kỹ năng</th><th>Đã có / Chuẩn</th><th>Bài còn thiếu</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var d in Model.D17)
+                    {
+                        <tr>
+                            <td>@d.ChuongTrinh</td><td>@d.TrinhDo</td><td>@d.KyNang</td>
+                            <td>@d.SoBaiDaCo / @d.SoBaiCanCo</td>
+                            <td>@(string.IsNullOrEmpty(d.BaiConThieu) ? "Đủ bài" : d.BaiConThieu)</td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <a asp-action="NhapNhanh" asp-route-trinhDoId="@d.TrinhDoId" asp-route-kyNangId="@d.KyNangId" class="btn btn-sm btn-outline-success">Nhập 15 bài</a>
+                                    <a asp-action="TaoMoi" asp-route-trinhDoId="@d.TrinhDoId" asp-route-kyNangId="@d.KyNangId" class="btn btn-sm btn-outline-primary">Bổ sung lẻ</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.D17.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-muted p-3">Chưa có trình độ không phải cuối để kiểm kê.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+    <section class="card shadow-sm">
+        <div class="card-header fw-semibold">Danh sách bài học (@Model.BaiHocs.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>Chương trình</th><th>Trình độ</th><th>Kỹ năng</th><th>Bài số</th><th>Tên bài</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var b in Model.BaiHocs)
+                {
+                    <tr>
+                        <td>@b.TrinhDo.ChuongTrinh.TenChuongTrinh</td>
+                        <td>@b.TrinhDo.TenTrinhDo</td>
+                        <td>@b.KyNang.TenKyNang</td>
+                        <td>@b.SoThuTu</td>
+                        <td>@b.TenBai</td>
+                        <td class="text-end">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a asp-action="CapNhat" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">Sửa</a>
+                                <form asp-action="Xoa" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@b.Id" />
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('Chỉ xóa mềm bài chưa sử dụng. Tiếp tục?')">Xóa mềm</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.BaiHocs.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted p-3">Chưa có bài học phù hợp bộ lọc.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+@section Scripts {
+<script>
+(() => {
+    const ct = document.getElementById('ct');
+    const td = document.getElementById('td');
+    const kn = document.getElementById('kn');
+    function sync() {
+        const id = ct.value;
+        for (const select of [td, kn]) {
+            for (const option of select.options) {
+                if (!option.value) continue;
+                option.hidden = Boolean(id && option.dataset.program !== id);
+            }
+            if (select.selectedOptions[0]?.hidden) select.value = '';
+        }
+    }
+    ct.addEventListener('change', sync);
+    sync();
+})();
+</script>
+}

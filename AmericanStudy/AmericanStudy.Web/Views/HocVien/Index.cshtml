@@ -1,0 +1,437 @@
+
+@model AmericanStudy.Web.ViewModels.TraCuuHocVienViewModel
+
+@{
+    ViewData["Title"] = "Tra cứu học viên";
+    int tongKetQua = Model.DanhSach.Count;
+}
+
+<div class="container-fluid py-4">
+
+    <!-- TIEU DE VA NUT TAO HO SO -->
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+
+            <h2 class="fw-bold text-primary">
+                Tra cứu học viên
+            </h2>
+
+            <p class="text-muted mb-0">
+                Tìm kiếm và theo dõi thông tin học viên
+                trong hệ thống American Study.
+            </p>
+        </div>
+
+        <a asp-controller="HocVien"
+           asp-action="TaoMoi"
+           class="btn btn-primary">
+
+            + Tạo hồ sơ học viên
+
+        </a>
+    </div>
+
+    <!-- THONG BAO -->
+    @if (TempData["ThongBao"] != null)
+    {
+        <div class="alert alert-success
+                    alert-dismissible fade show"
+             role="alert">
+
+            @TempData["ThongBao"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
+            </button>
+        </div>
+    }
+
+    @if (TempData["Loi"] != null)
+    {
+        <div class="alert alert-danger
+                    alert-dismissible fade show"
+             role="alert">
+
+            @TempData["Loi"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
+            </button>
+        </div>
+    }
+
+    <!-- BO LOC TIM KIEM -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-semibold mb-0">
+                Bộ lọc tìm kiếm
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-controller="HocVien"
+                  asp-action="Index"
+                  method="get">
+
+                <div class="row g-3">
+
+                    <!-- TU KHOA -->
+                    <div class="col-md-4">
+
+                        <label asp-for="TuKhoa"
+                               class="form-label fw-semibold">
+                            Từ khóa
+                        </label>
+
+                        <input asp-for="TuKhoa"
+                               class="form-control"
+                               placeholder="Mã, họ tên, SĐT hoặc email" />
+
+                    </div>
+
+                    <!-- CHUONG TRINH / TRINH DO HIEN TAI -->
+                    <div class="col-md-3">
+                        <label asp-for="ChuongTrinhId" class="form-label fw-semibold">Chương trình</label>
+                        <select asp-for="ChuongTrinhId" id="uc1ChuongTrinh" class="form-select">
+                            <option value="">Tất cả chương trình</option>
+                            @foreach (var item in Model.ChuongTrinhs)
+                            {
+                                <option value="@item.Id">@item.Ten</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="TrinhDoId" class="form-label fw-semibold">Trình độ</label>
+                        <select asp-for="TrinhDoId" id="uc1TrinhDo" class="form-select">
+                            <option value="">Tất cả trình độ</option>
+                            @foreach (var item in Model.TrinhDos)
+                            {
+                                <option value="@item.Id" data-chuong-trinh="@item.ChuongTrinhId">@item.Ten</option>
+                            }
+                        </select>
+                    </div>
+                    <!-- TRANG THAI -->
+                    <div class="col-md-2">
+
+                        <label asp-for="TrangThai"
+                               class="form-label fw-semibold">
+                            Trạng thái học viên
+                        </label>
+
+                        <select asp-for="TrangThai"
+                                class="form-select">
+
+                            <option value="">
+                                Tất cả trạng thái
+                            </option>
+
+                            <option value="studying">
+                                Đang học
+                            </option>
+
+                            <option value="paused">
+                                Tạm dừng
+                            </option>
+
+                            <option value="quit">
+                                Nghỉ hẳn
+                            </option>
+
+                        </select>
+                    </div>
+                </div>
+
+                <!-- BO LOC BO SUNG -->
+                <div class="row g-3 mt-2">
+
+                    <div class="col-md-6">
+                        <div class="form-check">
+
+                            <input asp-for="ChiChuaCoLop"
+                                   class="form-check-input" />
+
+                            <label asp-for="ChiChuaCoLop"
+                                   class="form-check-label">
+                                Chỉ học viên chưa có lớp
+                            </label>
+
+                        </div>
+
+                        <div class="form-text">
+                            Học viên đang học nhưng chưa có
+                            giai đoạn tham gia lớp còn hiệu lực.
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-check">
+
+                            <input asp-for="ChiCuaToi"
+                                   class="form-check-input" />
+
+                            <label asp-for="ChiCuaToi"
+                                   class="form-check-label">
+                                Chỉ học viên tôi phụ trách
+                            </label>
+
+                        </div>
+
+                        <div class="form-text">
+                            Lọc theo tài khoản nhân viên
+                            đào tạo đang đăng nhập.
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- NUT TIM KIEM -->
+                <div class="d-flex flex-wrap gap-2 mt-4">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Tìm kiếm
+                    </button>
+
+                    <a asp-controller="HocVien"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Xóa bộ lọc
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- THONG KE KET QUA -->
+    <div class="row mb-4">
+
+        <div class="col-md-4">
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+
+                    <p class="text-muted mb-1">
+                        Số học viên tìm thấy
+                    </p>
+
+                    <h2 class="fw-bold text-primary mb-0">
+                        @tongKetQua
+                    </h2>
+
+                    <small class="text-muted">
+                        Theo bộ lọc hiện tại
+                    </small>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- DANH SACH HOC VIEN -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-semibold mb-0">
+                Danh sách học viên
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            @if (Model.DanhSach.Count == 0)
+            {
+                <div class="alert alert-info mb-0">
+
+                    <strong>
+                        Không tìm thấy học viên.
+                    </strong>
+
+                    <p class="mb-0 mt-2">
+                        Chưa có dữ liệu phù hợp với
+                        điều kiện tìm kiếm.
+
+                        Bạn có thể thay đổi bộ lọc,
+                        xóa bộ lọc hoặc tạo hồ sơ mới.
+                    </p>
+
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-bordered
+                                  table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã học viên</th>
+                                <th>Họ tên</th>
+                                <th>Chương trình – Trình độ</th>
+                                <th>Lớp chính hiện tại</th>
+                                <th>Trạng thái</th>
+                                <th>Người phụ trách</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var hocVien in Model.DanhSach)
+                            {
+                                <tr>
+
+                                    <!-- MA HOC VIEN -->
+                                    <td>
+                                        <strong>
+                                            @hocVien.MaHocVien
+                                        </strong>
+                                    </td>
+
+                                    <!-- HO TEN -->
+                                    <td style="min-width:170px;word-break:normal">
+                                        <span class="fw-semibold">@hocVien.HoTen</span>
+                                        <div class="small text-muted">@hocVien.SoDienThoai</div>
+                                        <div class="small text-muted">@hocVien.Email</div>
+                                    </td>
+
+                                    <!-- CHUONG TRINH - TRINH DO -->
+                                    <td>
+
+                                        @if (!string.IsNullOrWhiteSpace(
+                                            hocVien.TenTrinhDo))
+                                        {
+                                            <span>@hocVien.TenChuongTrinh · @hocVien.TenTrinhDo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">
+                                                Chưa xác định
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                    <!-- LOP CHINH HIEN TAI -->
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(hocVien.LopChinhHienTai))
+                                        {
+                                            @hocVien.LopChinhHienTai
+                                        }
+                                        else if (hocVien.ChuaCoLop)
+                                        {
+                                            <span class="badge bg-warning text-dark">Chưa có lớp</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+
+                                    <!-- TRANG THAI -->
+                                    <td>
+                                        @if (hocVien.TrangThai == "studying")
+                                        {
+                                            <span class="badge bg-success">Đang học</span>
+                                        }
+                                        else if (hocVien.TrangThai == "paused")
+                                        {
+                                            <span class="badge bg-warning text-dark">Tạm dừng</span>
+                                        }
+                                        else if (hocVien.TrangThai == "quit")
+                                        {
+                                            <span class="badge bg-secondary">Nghỉ hẳn</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-dark border">@hocVien.TrangThai</span>
+                                        }
+                                    </td>
+
+                                    <!-- NGUOI PHU TRACH -->
+                                    <td>@(string.IsNullOrWhiteSpace(hocVien.NguoiPhuTrach) ? "Chưa có" : hocVien.NguoiPhuTrach)</td>
+
+                                    <!-- THAO TAC - MOI -->
+                                    <td>
+
+                                        <a asp-controller="HocVien"
+                                           asp-action="ChiTiet"
+                                           asp-route-id="@hocVien.Id"
+                                           class="btn btn-outline-primary btn-sm">
+
+                                            Xem chi tiết
+
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- GHI CHU NGHIEP VU -->
+    <div class="alert alert-light border mt-4">
+
+        <strong>Ghi chú nghiệp vụ:</strong>
+
+        <p class="mb-0 mt-2 small text-muted">
+
+            Bộ lọc "Chưa có lớp" được tính dựa trên
+            trạng thái học viên và lịch sử tham gia lớp.
+
+            Bộ lọc "Học viên tôi phụ trách" sử dụng
+            tài khoản nhân viên đang đăng nhập.
+
+            Tạo hồ sơ học viên không tự động
+            tạo tài khoản đăng nhập, hợp đồng
+            hoặc xếp học viên vào lớp.
+
+        </p>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const ct = document.getElementById('uc1ChuongTrinh');
+            const td = document.getElementById('uc1TrinhDo');
+            if (!ct || !td) return;
+            const items = Array.from(td.options).filter(x => x.value);
+            function capNhatTrinhDo() {
+                const ma = ct.value;
+                for (const item of items) {
+                    const hopLe = !!ma && item.dataset.chuongTrinh === ma;
+                    item.disabled = !hopLe;
+                    item.hidden = !hopLe;
+                }
+                if (td.selectedOptions.length && td.selectedOptions[0].disabled) td.value = '';
+                td.disabled = !ma;
+            }
+            ct.addEventListener('change', () => { td.value = ''; capNhatTrinhDo(); });
+            capNhatTrinhDo();
+        })();
+    </script>
+}

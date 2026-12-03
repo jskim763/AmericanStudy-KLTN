@@ -1,0 +1,92 @@
+@model AmericanStudy.Web.ViewModels.Uc2ChiTietSoBuoiVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Số buổi của học viên";
+}
+<div class="container py-4">
+    <a asp-action="Index" class="text-decoration-none">← Danh sách học viên</a>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 my-3">
+        <div>
+            <h1 class="h3 mb-1">Số buổi của @Model.MaHocVien</h1>
+            <p class="text-muted mb-0">@Model.HoTen · @(AsBadge.For(Convert.ToString(Model.TrangThai)).Text)</p>
+        </div>
+        @if (!Model.CoHopDongMo && Model.TrangThai != TrangThaiHocVien.Quit)
+        {
+            <a asp-action="DangKy" asp-route-hocVienId="@Model.HocVienId" class="btn btn-primary">Đăng ký hợp đồng</a>
+        }
+    </div>
+    @if (TempData["Uc2SoBuoiOk"] is string message)
+    {
+        <div class="alert alert-success" role="status">@message</div>
+    }
+    @foreach (var hd in Model.HopDongs)
+    {
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="fw-semibold">@hd.MaHopDong - @hd.ChuongTrinh</div>
+                <div>
+                    @if (hd.HieuLucHomNay)
+                    {
+                        <span class="badge text-bg-success">Hiệu lực hôm nay</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-secondary">Chưa hiệu lực / đã kết thúc</span>
+                    }
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    <strong>Hình thức:</strong> @(AsBadge.For(hd.HinhThuc).Text) / @(hd.LoaiLop == "group" ? "Nhóm" : hd.LoaiLop == "one_on_one" ? "Một kèm một" : hd.LoaiLop)
+                    · <strong>Ngày bắt đầu:</strong> @hd.NgayBatDau.ToString("dd/MM/yyyy")
+                    · <strong>Ngày kết thúc:</strong> @(hd.NgayKetThuc?.ToString("dd/MM/yyyy") ?? "Chưa có")
+                </p>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted">Tổng sổ cái</div><div class="fs-4 fw-bold">@hd.TongSoCai</div></div></div>
+                    <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted">Đã học (Có mặt, Đã chốt)</div><div class="fs-4 fw-bold">@hd.DaHoc</div></div></div>
+                    <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted">Số dư tính ra</div><div class="fs-4 fw-bold">@hd.SoDu</div></div></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    @if (hd.HieuLucHomNay && !hd.NgayKetThuc.HasValue && Model.TrangThai != TrangThaiHocVien.Quit)
+                    {
+                        <a asp-action="GiaHan" asp-route-hopDongId="@hd.Id" class="btn btn-primary btn-sm">Ghi nhận gia hạn</a>
+                    }
+                    <a asp-action="DieuChinh" asp-route-hopDongId="@hd.Id" class="btn btn-outline-warning btn-sm">Điều chỉnh sai sót (có lý do)</a>
+                    @if (!hd.NgayKetThuc.HasValue && Model.TrangThai == TrangThaiHocVien.Studying)
+                    {
+                        <a asp-controller="P3" asp-action="DoiHopDong" asp-route-hocVienId="@Model.HocVienId" class="btn btn-outline-primary btn-sm">Đổi hợp đồng (chương trình / hình thức / loại lớp)</a>
+                        <a asp-controller="P1" asp-action="TimLop" asp-route-hocVienId="@Model.HocVienId" class="btn btn-outline-secondary btn-sm">Tìm / xếp lớp phù hợp</a>
+                    }
+                </div>
+                <h2 class="h6">Lịch sử sổ cái của hợp đồng</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle">
+                        <thead class="table-light"><tr><th>ID</th><th>Ngày ghi</th><th>Loại</th><th>Biến động</th><th>Người ghi</th><th>Ghi chú / lý do</th></tr></thead>
+                        <tbody>
+                            @foreach (var d in hd.LichSu)
+                            {
+                                <tr>
+                                    <td>@d.Id</td>
+                                    <td>@d.NgayGhi.ToString("dd/MM/yyyy")</td>
+                                    <td>@(d.LoaiDong == LoaiDongSoCai.Register ? "Đăng ký" : d.LoaiDong == LoaiDongSoCai.Extend ? "Gia hạn" : "Điều chỉnh")</td>
+                                    <td>@(d.SoBuoi > 0 ? "+" : "")@d.SoBuoi</td>
+                                    <td>@d.NguoiGhi</td>
+                                    <td>@d.GhiChu</td>
+                                </tr>
+                            }
+                            @if (hd.LichSu.Count == 0)
+                            {
+                                <tr><td colspan="6" class="text-muted">Chưa có dòng sổ cái.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    @if (Model.HopDongs.Count == 0)
+    {
+        <div class="alert alert-secondary">Học viên chưa có hợp đồng. Dùng nút Đăng ký hợp đồng để tạo hợp đồng và dòng đăng ký cùng một lần.</div>
+    }
+    <div class="text-muted small">Đăng ký/gia hạn cùng chương trình, hình thức và loại lớp thực hiện tại đây. Nếu thay chương trình/hình thức/loại lớp, sử dụng chức năng Đổi hợp đồng; không dùng điều chỉnh sai sót để quy đổi.</div>
+</div>

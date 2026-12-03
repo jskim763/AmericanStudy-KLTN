@@ -1,0 +1,55 @@
+@model AmericanStudy.Web.ViewModels.P3DanhSachVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Cảnh báo, gia hạn và đổi hợp đồng";
+}
+<div class="container py-4" style="max-width:1080px">
+    <h2 class="text-primary">Xử lý cảnh báo và gia hạn</h2>
+    @if (TempData["P3Loi"] is string error)
+    {
+        <div class="alert alert-warning" role="alert">@error</div>
+    }
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a asp-controller="CanhBao" asp-action="Index" class="btn btn-outline-primary">Xử lý cảnh báo</a>
+        <a asp-controller="SoBuoi" asp-action="Index" class="btn btn-outline-primary">Sổ cái / gia hạn</a>
+        <a asp-controller="HocVien" asp-action="Index" class="btn btn-outline-secondary">Trạng thái học viên</a>
+    </div>
+    <form method="get" asp-action="Index" class="card card-body mb-3">
+        <label for="p3Find" class="form-label">Tìm học viên theo mã, họ tên hoặc số điện thoại</label>
+        <div class="d-flex flex-wrap gap-2 as-inline-search">
+            <input id="p3Find" name="tuKhoa" value="@Model.TuKhoa" maxlength="100" class="form-control" placeholder="Ví dụ: HVTEST001" />
+            <button class="btn btn-primary" type="submit">Tìm</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Xóa lọc</a>
+        </div>
+    </form>
+    <div class="card">
+        <div class="card-header fw-semibold">Hồ sơ học viên</div>
+        <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+                <thead><tr><th>Mã HV</th><th>Họ tên</th><th>Trạng thái</th><th>Hợp đồng đang mở</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var hv in Model.DanhSach)
+                    {
+                        <tr>
+                            <td><strong>@hv.MaHocVien</strong></td>
+                            <td>@hv.HoTen</td>
+                            <td><span class="as-badge @(AsBadge.For(Convert.ToString(hv.TrangThai)).CssClass)">@(AsBadge.For(Convert.ToString(hv.TrangThai)).Text)</span></td>
+                            <td>@(hv.MaHopDongMo ?? "Chưa có")</td>
+                            <td>
+                                <a asp-controller="SoBuoi" asp-action="ChiTiet" asp-route-id="@hv.HocVienId" class="btn btn-outline-primary btn-sm mb-1">Xem sổ cái</a>
+                                @if (hv.MaHopDongMo != null && hv.TrangThai == TrangThaiHocVien.Studying)
+                                {
+                                    <a asp-action="DoiHopDong" asp-route-hocVienId="@hv.HocVienId" class="btn btn-primary btn-sm mb-1">Đổi hợp đồng</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.DanhSach.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-3">Không tìm thấy học viên.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

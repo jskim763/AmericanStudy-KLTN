@@ -1,0 +1,410 @@
+
+@model AmericanStudy.Web.ViewModels.CapNhatTrangThaiHocVienViewModel
+
+@{
+    ViewData["Title"] = "Cập nhật trạng thái học viên";
+
+    string trangThaiHienTai = Model.TrangThaiHienTai;
+
+    string tenTrangThai = trangThaiHienTai switch
+    {
+        "studying" => "Đang học",
+        "paused" => "Tạm dừng",
+        "quit" => "Nghỉ hẳn",
+        _ => "Không xác định"
+    };
+
+    string mauTrangThai = trangThaiHienTai switch
+    {
+        "studying" => "bg-success",
+        "paused" => "bg-warning text-dark",
+        "quit" => "bg-secondary",
+        _ => "bg-light text-dark border"
+    };
+
+    bool coTheChuyen =
+        trangThaiHienTai == "studying" ||
+        trangThaiHienTai == "paused";
+}
+
+<div class="container py-4 mb-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-xl-9">
+
+            <!-- TIEU DE -->
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                    <h2 class="fw-bold text-primary mb-2">
+                        Cập nhật trạng thái học viên
+                    </h2>
+
+                    <p class="text-muted mb-0">
+                        Thay đổi trạng thái theo quy trình
+                        nghiệp vụ American Study.
+                    </p>
+                </div>
+
+                <a asp-controller="HocVien"
+                   asp-action="ChiTiet"
+                   asp-route-id="@Model.HocVienId"
+                   class="btn btn-outline-secondary">
+                    Quay về hồ sơ
+                </a>
+
+            </div>
+
+            <!-- THONG TIN HOC VIEN -->
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-semibold mb-0">
+                        Thông tin học viên
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <p class="text-muted small mb-1">
+                                Mã học viên
+                            </p>
+
+                            <p class="fw-semibold mb-0">
+                                @Model.MaHocVien
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <p class="text-muted small mb-1">
+                                Họ tên học viên
+                            </p>
+
+                            <p class="fw-semibold mb-0">
+                                @Model.HoTen
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <p class="text-muted small mb-1">
+                                Trạng thái hiện tại
+                            </p>
+
+                            <span class="badge @mauTrangThai">
+                                @tenTrangThai
+                            </span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- FORM CHUYEN TRANG THAI -->
+            <form asp-controller="TrangThaiHocVien"
+                  asp-action="CapNhat"
+                  asp-route-id="@Model.HocVienId"
+                  method="post"
+                  asp-antiforgery="true">
+
+                <input asp-for="HocVienId" type="hidden" />
+
+                <!-- LOI CHUNG -->
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <!-- LUA CHON TRANG THAI -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">
+                            1. Chọn trạng thái mới
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        @if (coTheChuyen)
+                        {
+                            <label asp-for="TrangThaiMoi"
+                                   class="form-label fw-semibold">
+                                Trạng thái muốn chuyển sang
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <select asp-for="TrangThaiMoi"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+                                    -- Chọn trạng thái mới --
+                                </option>
+
+                                @if (trangThaiHienTai == "studying")
+                                {
+                                    <option value="paused">
+                                        Tạm dừng
+                                    </option>
+
+                                    <option value="quit">
+                                        Nghỉ hẳn
+                                    </option>
+                                }
+
+                                @if (trangThaiHienTai == "paused")
+                                {
+                                    <option value="studying">
+                                        Đang học
+                                    </option>
+
+                                    <option value="quit">
+                                        Nghỉ hẳn
+                                    </option>
+                                }
+
+                            </select>
+
+                            <span asp-validation-for="TrangThaiMoi"
+                                  class="text-danger small">
+                            </span>
+
+                            <div class="form-text">
+                                Hệ thống chỉ hiển thị các hướng
+                                chuyển trạng thái được hỗ trợ.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning mb-0">
+                                Hồ sơ đang ở trạng thái
+                                <strong>@tenTrangThai</strong>.
+
+                                Không có hướng chuyển trạng thái
+                                được hỗ trợ trong chức năng này.
+                            </div>
+                        }
+
+                    </div>
+
+                </div>
+
+                <!-- CANH BAO TAC DONG -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">
+                            2. Tác động nghiệp vụ cần kiểm tra
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="alert alert-warning">
+
+                            <strong>
+                                Lưu ý trước khi đổi trạng thái
+                            </strong>
+
+                            <p class="mb-0 mt-2">
+                                Thao tác này có thể ảnh hưởng
+                                đến thành viên lớp, hợp đồng,
+                                cảnh báo và lượt học bù.
+                            </p>
+
+                        </div>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <div class="border rounded p-3 h-100">
+                                    <h6 class="fw-semibold">
+                                        Tạm dừng
+                                    </h6>
+
+                                    <p class="small text-muted mb-0">
+                                        Kết thúc giai đoạn tham gia lớp,
+                                        tự đóng cảnh báo đang mở
+                                        và giữ nguyên hợp đồng.
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <div class="border rounded p-3 h-100">
+                                    <h6 class="fw-semibold">
+                                        Nghỉ hẳn
+                                    </h6>
+
+                                    <p class="small text-muted mb-0">
+                                        Ghi nhận ngày nghỉ,
+                                        kết thúc thành viên lớp,
+                                        đóng cảnh báo và xử lý
+                                        hợp đồng đang hiệu lực.
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            <div class="col-12">
+
+                                <div class="border rounded p-3">
+                                    <h6 class="fw-semibold">
+                                        Quay lại Đang học
+                                    </h6>
+
+                                    <p class="small text-muted mb-0">
+                                        Học viên từ trạng thái
+                                        Tạm dừng có thể quay lại
+                                        Đang học, nhưng cần thực hiện
+                                        xếp lớp lại qua chức năng Tiếp nhận và xếp lớp.
+                                    </p>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <p class="text-muted small mt-3 mb-0">
+                            Hệ thống phải giữ lịch sử điểm danh
+                            và sổ cái số buổi, không tự động
+                            đóng lớp khi sĩ số giảm.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <!-- GHI CHU -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">
+                            3. Ghi chú
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <label asp-for="GhiChu"
+                               class="form-label fw-semibold">
+                            Nội dung ghi chú
+                        </label>
+
+                        <textarea asp-for="GhiChu"
+                                  class="form-control"
+                                  rows="4"
+                                  maxlength="500"
+                                  placeholder="Nhập ghi chú nếu cần"></textarea>
+
+                        <span asp-validation-for="GhiChu"
+                              class="text-danger small">
+                        </span>
+
+                        <div class="form-text">
+                            Tối đa 500 ký tự.
+                            Không nhập thông tin nhạy cảm
+                            không cần thiết.
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- XAC NHAN TAC DONG -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-semibold mb-0">
+                            4. Xác nhận thao tác
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        @if (coTheChuyen)
+                        {
+                            <div class="form-check">
+
+                                <input asp-for="DaXacNhanTacDong"
+                                       class="form-check-input"
+                                       required />
+
+                                <label asp-for="DaXacNhanTacDong"
+                                       class="form-check-label fw-semibold">
+
+                                    Tôi đã kiểm tra tác động
+                                    của việc đổi trạng thái
+                                    học viên
+
+                                </label>
+
+                            </div>
+
+                            <span asp-validation-for="DaXacNhanTacDong"
+                                  class="text-danger small">
+                            </span>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">
+                                Không thể xác nhận thao tác
+                                vì không có hướng chuyển hợp lệ.
+                            </p>
+                        }
+
+                        <div class="form-text mt-2">
+                            Sau khi xử lý thành công,
+                            hệ thống sẽ ghi nhật ký thao tác.
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- NUT THAO TAC -->
+                <div class="d-flex justify-content-end
+                            flex-wrap gap-2 mt-4">
+
+                    <a asp-controller="HocVien"
+                       asp-action="ChiTiet"
+                       asp-route-id="@Model.HocVienId"
+                       class="btn btn-outline-secondary">
+
+                        Hủy
+
+                    </a>
+
+                    @if (coTheChuyen)
+                    {
+                        <button type="submit"
+                                class="btn btn-danger">
+
+                            Xác nhận chuyển trạng thái
+
+                        </button>
+                    }
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

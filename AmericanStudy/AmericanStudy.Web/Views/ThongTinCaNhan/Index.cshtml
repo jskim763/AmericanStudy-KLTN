@@ -1,0 +1,55 @@
+@model AmericanStudy.Web.ViewModels.Uc1TuXemHoSoVm
+@{
+    ViewData["Title"] = "Thông tin cá nhân";
+}
+<div class="container py-4">
+    <h2 class="text-primary">Thông tin cá nhân của tôi</h2>
+    @if (Model.HocVien == null)
+    {
+        <div class="alert alert-warning">
+            Tài khoản học viên chưa được liên kết với hồ sơ học viên. Vui lòng liên hệ Nhân viên đào tạo.
+        </div>
+    }
+    else
+    {
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Hồ sơ học viên (chỉ đọc)</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Mã học viên</dt><dd class="col-sm-8">@Model.HocVien.MaHocVien</dd>
+                    <dt class="col-sm-4">Họ tên</dt><dd class="col-sm-8">@Model.HocVien.HoTen</dd>
+                    <dt class="col-sm-4">Số điện thoại</dt><dd class="col-sm-8">@Model.HocVien.SoDienThoai</dd>
+                    <dt class="col-sm-4">Email</dt><dd class="col-sm-8">@Model.HocVien.Email</dd>
+                    <dt class="col-sm-4">Ngày sinh</dt><dd class="col-sm-8">@(Model.HocVien.NgaySinh?.ToString("dd/MM/yyyy") ?? "Chưa có")</dd>
+                    <dt class="col-sm-4">Giới tính</dt>
+                    <dd class="col-sm-8">@(Model.HocVien.GioiTinh == "male" ? "Nam" : Model.HocVien.GioiTinh == "female" ? "Nữ" : "Chưa có")</dd>
+                    <dt class="col-sm-4">Họ tên phụ huynh</dt><dd class="col-sm-8">@(Model.HocVien.HoTenPhuHuynh ?? "Chưa có")</dd>
+                    <dt class="col-sm-4">SĐT phụ huynh</dt><dd class="col-sm-8">@(Model.HocVien.SdtPhuHuynh ?? "Chưa có")</dd>
+                    <dt class="col-sm-4">Trạng thái</dt><dd class="col-sm-8"><span class="as-badge @(AsBadge.For(Model.HocVien.TrangThai).CssClass)">@(AsBadge.For(Model.HocVien.TrangThai).Text)</span></dd>
+                    <dt class="col-sm-4">Trình độ hiện tại</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.HocVien.TenTrinhDo) ? "Chưa xác định" : Model.HocVien.TenTrinhDo)</dd>
+                    <dt class="col-sm-4">Nhân viên phụ trách</dt><dd class="col-sm-8">@Model.HocVien.NguoiPhuTrach</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Lịch rảnh trong tuần (@Model.LichRanh.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0">
+                    <thead><tr><th>Thứ</th><th>Giờ bắt đầu</th><th>Giờ kết thúc</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.LichRanh)
+                    {
+                        <tr><td>@(item.Thu == 8 ? "Chủ nhật" : "Thứ " + item.Thu)</td>
+                            <td>@item.GioBatDau.ToString("HH:mm")</td><td>@item.GioKetThuc.ToString("HH:mm")</td></tr>
+                    }
+                    @if (Model.LichRanh.Count == 0)
+                    {
+                        <tr><td colspan="3" class="text-muted">Chưa ghi nhận lịch rảnh.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

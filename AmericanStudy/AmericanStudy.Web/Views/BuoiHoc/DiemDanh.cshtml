@@ -1,0 +1,108 @@
+@model AmericanStudy.Web.ViewModels.Uc4DiemDanhVm
+@using AmericanStudy.Web.ViewModels
+@{
+    ViewData["Title"] = "Nhập điểm danh";
+    var info = ViewBag.ThongTin as Uc4ChiTietVm;
+    bool nhapThay = ViewBag.NhapThay is bool mode && mode;
+    bool duocGhi = info != null && (nhapThay ? info.Quyen.DuocNhapThay : info.Quyen.DuocGhiNhan);
+}
+<div class="container py-4">
+    <a asp-action="ChiTiet" asp-route-id="@Model.BuoiHocId" class="text-decoration-none">← Chi tiết buổi học</a>
+    <h1 class="h3 text-primary mt-3">@(nhapThay ? "NVĐT nhập thay (ngoại lệ)" : "Ghi nhận buổi học") #@Model.BuoiHocId</h1>
+    @if (info != null)
+    {
+        <p class="text-muted">@info.Buoi.MaLop — @info.Buoi.KyNang — @info.Buoi.Ngay.ToString("dd/MM/yyyy") @info.Buoi.GioBatDau.ToString("HH:mm")–@info.Buoi.GioKetThuc.ToString("HH:mm")</p>
+    }
+    @if (duocGhi)
+    {
+        <div class="alert alert-info">@(nhapThay ? "NVĐT nhập thay phải ghi lý do và chịu trách nhiệm về toàn bộ dữ liệu buổi." : "Người ghi nhận buổi là TA thực tế nếu có; nếu không có TA thì GV thực tế.") Mỗi học viên phải chọn Có mặt/Vắng trước khi lưu.</div>
+    }
+    else
+    {
+        <div class="alert alert-secondary">Bạn chỉ được xem thông tin ghi nhận buổi, không có quyền sửa hoặc lưu.</div>
+    }
+    @if (info?.LuotKhongHopLe > 0)
+    {
+        <div class="alert alert-warning">Có @info.LuotKhongHopLe lượt lịch sử không hợp lệ đã được loại khỏi danh sách điểm danh. NVĐT cần xếp lại khi phù hợp; bạn vẫn có thể lưu toàn bộ lượt hợp lệ.</div>
+    }
+    <div asp-validation-summary="All" class="text-danger"></div>
+    @if (duocGhi)
+    {
+    <form asp-action="@(nhapThay ? "NhapThay" : "DiemDanh")" method="post">
+        @Html.AntiForgeryToken()
+        <input asp-for="BuoiHocId" type="hidden" />
+        @if (nhapThay)
+        {
+            <div class="mb-3">
+                <label asp-for="LyDoNhapThay" class="form-label fw-semibold">Lý do nhập thay (bắt buộc)</label>
+                <textarea asp-for="LyDoNhapThay" class="form-control" rows="2" maxlength="500" required></textarea>
+                <span asp-validation-for="LyDoNhapThay" class="text-danger small"></span>
+            </div>
+        }
+        <div class="mb-3">
+            <label asp-for="GhiChuBuoi" class="form-label fw-semibold">Ghi chú buổi (Advanced: chủ đề luyện đề)</label>
+            <textarea asp-for="GhiChuBuoi" class="form-control" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light"><tr><th>Học viên</th><th>Loại</th><th>Có mặt / Vắng</th><th>Điểm làm bài</th><th>Nhận xét</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.DanhSach.Count; i++)
+                {
+                    <tr>
+                        <td>
+                            <input asp-for="DanhSach[i].HocVienId" type="hidden" />
+                            <input asp-for="DanhSach[i].MaHocVien" type="hidden" />
+                            <input asp-for="DanhSach[i].HoTen" type="hidden" />
+                            <input asp-for="DanhSach[i].Loai" type="hidden" />
+                            <strong>@Model.DanhSach[i].MaHocVien</strong>
+                            <div>@Model.DanhSach[i].HoTen</div>
+                        </td>
+                        <td>@(Model.DanhSach[i].Loai == "main" ? "Chính" : "Học bù")</td>
+                        <td>
+                            <select asp-for="DanhSach[i].CoMat" class="form-select" required>
+                                <option value="">-- Chọn --</option>
+                                <option value="true">Có mặt</option>
+                                <option value="false">Vắng</option>
+                            </select>
+                        </td>
+                        <td><input asp-for="DanhSach[i].DiemLamBai" type="number" step="0.01" min="0" max="999.99" class="form-control" placeholder="Tùy chọn" /></td>
+                        <td><input asp-for="DanhSach[i].NhanXet" maxlength="1000" class="form-control" placeholder="Tùy chọn" /></td>
+                    </tr>
+                }
+                @if (Model.DanhSach.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-muted">Chưa có học viên hợp lệ: cần xếp lớp trước khi điểm danh.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@(Model.DanhSach.Count == 0 ? "disabled" : null)">@(nhapThay ? "Lưu nhập thay và ghi nhật ký" : "Lưu tất cả")</button>
+        <a asp-action="ChiTiet" asp-route-id="@Model.BuoiHocId" class="btn btn-outline-secondary">Hủy</a>
+    </form>
+    }
+    else
+    {
+        <div class="mb-3"><strong>Ghi chú buổi:</strong> @(Model.GhiChuBuoi ?? "Chưa có")</div>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light"><tr><th>Học viên</th><th>Loại</th><th>Có mặt/Vắng</th><th>Điểm</th><th>Nhận xét</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.DanhSach)
+                {
+                    <tr>
+                        <td><strong>@item.MaHocVien</strong><div>@item.HoTen</div></td>
+                        <td>@(item.Loai == "main" ? "Chính" : "Học bù")</td>
+                        <td>@(item.CoMat == true ? "Có mặt" : item.CoMat == false ? "Vắng" : "Chưa nhập")</td>
+                        <td>@(item.DiemLamBai?.ToString("0.##") ?? "—")</td>
+                        <td>@item.NhanXet</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <a asp-action="ChiTiet" asp-route-id="@Model.BuoiHocId" class="btn btn-outline-secondary">Quay lại</a>
+    }
+
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

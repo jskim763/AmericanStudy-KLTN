@@ -1,0 +1,105 @@
+@model AmericanStudy.Web.ViewModels.P5ChuyenLopTrangVm
+@{
+    ViewData["Title"] = "Chuyển lớp học viên";
+}
+<div class="container my-4" style="max-width:1050px">
+    <a asp-action="Index" class="text-decoration-none">← Danh sách chuyển lớp</a>
+    <h2 class="text-primary mt-3">Chuyển lớp – @Model.MaHocVien</h2>
+    <p class="fw-semibold">@Model.HoTen · @Model.TrangThai</p>
+    @if (TempData["P5Loi"] is string err) { <div class="alert alert-danger">@err</div> }
+    @if (TempData["P5Ok"] is string ok) { <div class="alert alert-success">@ok</div> }
+    <div class="alert alert-info">Sau khi chuyển vào lớp đang học dở, cần đối chiếu bài thiếu; nếu học viên muốn bù, mở <a asp-controller="BuoiHoc" asp-action="Index">Sắp xếp học bù</a>. Không tạo lượt học bù tự động trong đợt này.</div>
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">1. Đối chiếu trước khi chuyển</div>
+        <div class="card-body">
+            <dl class="row mb-2">
+                <dt class="col-sm-4">Lớp hiện tại</dt><dd class="col-sm-8">@(Model.MaLopCu.Length == 0 ? "Chưa có lớp" : Model.MaLopCu)</dd>
+                <dt class="col-sm-4">Ngày vào lớp cũ</dt><dd class="col-sm-8">@(Model.NgayVaoLopCu?.ToString("dd/MM/yyyy") ?? "—")</dd>
+                <dt class="col-sm-4">Hợp đồng</dt><dd class="col-sm-8">@(Model.MaHopDong.Length == 0 ? "Chưa có" : Model.MaHopDong)</dd>
+                <dt class="col-sm-4">Trình độ</dt><dd class="col-sm-8">@Model.TenTrinhDo</dd>
+                <dt class="col-sm-4">Hình thức / loại lớp</dt><dd class="col-sm-8">@Model.HinhThucLoai</dd>
+                <dt class="col-sm-4">Khung lịch rảnh</dt><dd class="col-sm-8">@Model.SoKhungLichRanh</dd>
+            </dl>
+            <a asp-controller="LichRanhHocVien" asp-action="CapNhat" asp-route-id="@Model.HocVienId" class="btn btn-outline-primary btn-sm">Xác nhận / cập nhật lịch rảnh</a>
+            @if (Model.CanhBao.Length > 0) { <div class="alert alert-warning mt-3 mb-0">@Model.CanhBao</div> }
+        </div>
+    </div>
+    @if (Model.ThanhVienLopCuId == null)
+    {
+        <div class="alert alert-info">Chưa có giai đoạn lớp chính chưa kết thúc. Hãy sử dụng Tiếp nhận / xếp lớp.</div>
+        <a asp-controller="P1" asp-action="QuyTrinh" asp-route-hocVienId="@Model.HocVienId" class="btn btn-primary">Tiếp nhận / xếp lớp</a>
+    }
+    else
+    {
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">2. Chọn ngày chuyển và tìm lớp phù hợp</div>
+            <div class="card-body">
+                <form asp-action="ChuyenLop" method="get" class="row g-2 align-items-end">
+                    <input type="hidden" name="hocVienId" value="@Model.HocVienId" />
+                    <div class="col-md-5"><label for="ngayVao" class="form-label">Ngày chuyển dự kiến</label><input type="date" id="ngayVao" name="ngayVao" class="form-control" value="@Model.NgayChuyenDuKien.ToString("yyyy-MM-dd")" /></div>
+                    <div class="col-md-4"><button type="submit" class="btn btn-primary">Tìm lớp phù hợp</button></div>
+                </form>
+                <p class="text-muted small mt-2 mb-0">Ngày ra lớp cũ = ngày vào lớp mới; lịch sử tính theo [ngày vào, ngày ra). Nếu lớp cũ đã có buổi bắt đầu hôm nay, chuyển từ ngày mai.</p>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">3. Lớp được đề xuất theo hợp đồng và trình độ (@Model.LopDeXuat.Count)</div>
+            <div class="table-responsive"><table class="table table-bordered align-middle mb-0">
+                <thead><tr><th>Lớp đích</th><th>Ngày vào</th><th>Sĩ số</th><th>Đối chiếu</th><th>Xác nhận chuyển</th></tr></thead>
+                <tbody>
+                @foreach (var lop in Model.LopDeXuat)
+                {
+                    <tr>
+                        <td class="fw-semibold">@lop.MaLop</td>
+                        <td>@lop.NgayVao.ToString("dd/MM/yyyy")</td>
+                        <td>@lop.SiSo / @lop.SucChua</td>
+                        <td>
+                            @if (lop.DuDieuKien) { <span class="text-success">Phù hợp</span> }
+                            else { <ul class="text-danger mb-0 ps-3">@foreach (var lyDoKhongDat in lop.LyDoKhongDat) { <li>@lyDoKhongDat</li> }</ul> }
+                            @if (lop.BuoiTheoLichDaChot > 0) { <p class="small mt-2 mb-0">Buổi đã chốt trước ngày vào: @lop.BuoiTheoLichDaChot</p> }
+                            @if (!string.IsNullOrEmpty(lop.BaiConThieu)) { <p class="small mb-0"><strong>Bài còn thiếu:</strong> @lop.BaiConThieu</p> }
+                        </td>
+                        <td style="min-width:235px">
+                            @if (lop.DuDieuKien)
+                            {
+                                <form method="post" asp-action="XacNhanChuyenLop">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="HocVienId" value="@Model.HocVienId" />
+                                    <input type="hidden" name="ThanhVienLopCuId" value="@Model.ThanhVienLopCuId" />
+                                    <input type="hidden" name="LopMoiId" value="@lop.LopHocId" />
+                                    <input type="hidden" name="NgayChuyen" value="@lop.NgayVao.ToString("yyyy-MM-dd")" />
+                                    <div class="form-check"><input class="form-check-input" type="checkbox" name="XacNhanLichRanh" value="true" id="lich-@lop.LopHocId" required /><label class="form-check-label small" for="lich-@lop.LopHocId">Đã xác nhận lịch rảnh với học viên</label></div>
+                                    @if (lop.BuoiTheoLichDaChot > 0)
+                                    {
+                                        <div class="form-check"><input class="form-check-input" type="checkbox" name="XacNhanBaiConThieu" value="true" id="bai-@lop.LopHocId" required /><label class="form-check-label small" for="bai-@lop.LopHocId">Đã đối chiếu bài còn thiếu / nhu cầu học bù</label></div>
+                                    }
+                                    <div class="form-check"><input class="form-check-input" type="checkbox" name="XacNhanChuyen" value="true" id="chuyen-@lop.LopHocId" required /><label class="form-check-label small" for="chuyen-@lop.LopHocId">Xác nhận kết thúc lớp cũ, vào lớp mới</label></div>
+                                    <button type="submit" class="btn btn-primary btn-sm mt-2">Xác nhận chuyển lớp</button>
+                                </form>
+                            }
+                            else { <span class="text-muted small">Chưa đủ điều kiện</span> }
+                        </td>
+                    </tr>
+                }
+                @if (Model.LopDeXuat.Count == 0) { <tr><td colspan="5" class="text-muted text-center">Chưa có lớp khác cùng trình độ và hợp đồng. Có thể tạo lớp bằng chức năng Tạo lớp rồi quay lại.</td></tr> }
+                </tbody>
+            </table></div>
+        </div>
+        <div class="card border-warning mb-3">
+            <div class="card-header fw-semibold">4. Không có lớp phù hợp và không thể tiếp tục lớp cũ</div>
+            <div class="card-body">
+                <div class="alert alert-warning">Nếu học viên vẫn học được ở lớp cũ, <strong>không cần thao tác</strong>. Chỉ kết thúc giai đoạn cũ khi học viên xác nhận không thể tiếp tục; hệ thống sẽ hiện "chưa có lớp" và xếp lại tại chức năng Tiếp nhận và xếp lớp.</div>
+                <form method="post" asp-action="XacNhanChuaCoLop">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="HocVienId" value="@Model.HocVienId" />
+                    <input type="hidden" name="ThanhVienLopCuId" value="@Model.ThanhVienLopCuId" />
+                    <div class="mb-3" style="max-width:260px"><label class="form-label" for="NgayRa">Ngày kết thúc lớp cũ</label><input type="date" id="NgayRa" name="NgayRa" value="@Model.NgayChuyenDuKien.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+                    <label for="LyDo" class="form-label">Lý do không thể tiếp tục lớp cũ (bắt buộc)</label>
+                    <textarea id="LyDo" name="LyDo" class="form-control mb-3" maxlength="500" minlength="10" rows="2" placeholder="Ví dụ: lịch rảnh thay đổi, không có lớp phù hợp mới..." required></textarea>
+                    <div class="form-check mb-3"><input type="checkbox" class="form-check-input" id="XacNhanKhongCoLop" name="XacNhanKhongCoLop" value="true" required /><label for="XacNhanKhongCoLop" class="form-check-label">Đã xác nhận với học viên: không thể tiếp tục lớp cũ, chấp nhận chờ xếp lớp.</label></div>
+                    <button type="submit" class="btn btn-outline-danger">Kết thúc lớp cũ (không xóa lịch sử)</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>

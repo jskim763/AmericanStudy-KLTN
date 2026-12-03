@@ -1,0 +1,638 @@
+
+@model AmericanStudy.Web.ViewModels.ChiTietHocVienViewModel
+@using System
+
+@{
+    ViewData["Title"] = "Chi tiết học viên";
+
+    string tenTrangThai = Model.TrangThai switch
+    {
+        "studying" => "Đang học",
+        "paused" => "Tạm dừng",
+        "quit" => "Nghỉ hẳn",
+        _ => Model.TrangThai
+    };
+
+    string mauTrangThai = Model.TrangThai switch
+    {
+        "studying" => "bg-success",
+        "paused" => "bg-warning text-dark",
+        "quit" => "bg-secondary",
+        _ => "bg-light text-dark border"
+    };
+
+    string gioiTinh = Model.GioiTinh switch
+    {
+        "male" => "Nam",
+        "female" => "Nữ",
+        _ => "Chưa cập nhật"
+    };
+
+    bool coTheChuyenTrangThai =
+        Model.TrangThai == "studying" ||
+        Model.TrangThai == "paused";
+
+    // Ket qua tu Controller sau khi Redirect
+    string? thongBao = TempData["ThongBao"] as string;
+    string? loi = TempData["Loi"] as string;
+
+    string? deXuat = TempData["DeXuatDongLop"] as string;
+
+    string[] danhSachDeXuat =
+        string.IsNullOrWhiteSpace(deXuat)
+        ? Array.Empty<string>()
+        : deXuat.Split(
+            '|',
+            StringSplitOptions.RemoveEmptyEntries |
+            StringSplitOptions.TrimEntries);
+}
+
+<div class="container py-4 mb-5">
+
+    <!-- ===================================== -->
+    <!-- TIEU DE VA CAC NUT THAO TAC -->
+    <!-- ===================================== -->
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+
+            <h2 class="fw-bold text-primary mb-2">
+                Chi tiết hồ sơ học viên
+            </h2>
+
+            <p class="text-muted mb-0">
+                Xem và cập nhật thông tin hồ sơ học viên.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <!-- CAP NHAT THONG TIN -->
+            <a asp-controller="HocVien"
+               asp-action="CapNhat"
+               asp-route-id="@Model.Id"
+               class="btn btn-primary">
+                Cập nhật hồ sơ
+            </a>
+
+            <!-- UC1: lich su hoc tap xuyen lop/trinh do (chi doc) -->
+            <a asp-controller="LichSuHocTap"
+               asp-action="ChiTiet"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-success">
+                Lịch sử học tập
+            </a>
+
+            <!-- P1: xu ly hop dong, trinh do dau vao va xep lop -->
+            <a asp-controller="P1"
+               asp-action="QuyTrinh"
+               asp-route-hocVienId="@Model.Id"
+               class="btn btn-outline-info">
+                Tiếp nhận / xếp lớp
+            </a>
+
+            <!-- CAP NHAT LICH RANH -->
+            <a asp-controller="LichRanhHocVien"
+               asp-action="CapNhat"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-primary">
+                Cập nhật lịch rảnh
+            </a>
+
+            <!-- MOI: CAP NHAT TRANG THAI -->
+            @if (coTheChuyenTrangThai)
+            {
+                <a asp-controller="TrangThaiHocVien"
+                   asp-action="CapNhat"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-outline-warning text-dark">
+                    Cập nhật trạng thái
+                </a>
+            }
+
+            <a asp-controller="HocVien"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                Quay về danh sách
+            </a>
+
+        </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- THONG BAO KET QUA -->
+    <!-- ===================================== -->
+
+    @if (!string.IsNullOrWhiteSpace(thongBao))
+    {
+        <div class="alert alert-success
+                    alert-dismissible fade show"
+             role="alert">
+
+            <strong>Thao tác thành công.</strong>
+
+            <div class="mt-1">
+                @thongBao
+            </div>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
+            </button>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(loi))
+    {
+        <div class="alert alert-danger" role="alert">
+            <strong>Không thể thực hiện thao tác.</strong>
+            <div class="mt-1">
+                @loi
+            </div>
+        </div>
+    }
+
+    <!-- ===================================== -->
+    <!-- MOI: DE XUAT DONG LOP -->
+    <!-- ===================================== -->
+
+    @if (danhSachDeXuat.Length > 0)
+    {
+        <div class="alert alert-warning" role="alert">
+
+            <h5 class="fw-semibold">
+                Lớp học cần xem xét
+            </h5>
+
+            <p>
+                Sau khi học viên thay đổi trạng thái,
+                hệ thống phát hiện lớp có thể không còn
+                đáp ứng điều kiện sĩ số.
+            </p>
+
+            <ul class="mb-3">
+                @foreach (string muc in danhSachDeXuat)
+                {
+                    <li>@muc</li>
+                }
+            </ul>
+
+            <p class="mb-0 small">
+                Đây chỉ là danh sách đề xuất cần xem xét.
+                Hệ thống không tự động đóng lớp.
+                Nhân viên đào tạo cần thực hiện
+                quy trình xem xét và xác nhận đóng lớp.
+            </p>
+
+        </div>
+    }
+
+    <!-- ===================================== -->
+    <!-- THONG TIN TONG QUAN -->
+    <!-- ===================================== -->
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between
+                        align-items-start flex-wrap gap-3">
+
+                <div>
+                    <p class="text-muted small mb-1">
+                        Mã học viên: @Model.MaHocVien
+                    </p>
+
+                    <h3 class="fw-bold mb-2">
+                        @Model.HoTen
+                    </h3>
+
+                    <span class="badge @mauTrangThai">
+                        @tenTrangThai
+                    </span>
+                </div>
+
+
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- 1. THONG TIN CA NHAN -->
+    <!-- ===================================== -->
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-semibold mb-0">
+                1. Thông tin cá nhân
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Mã học viên
+                    </p>
+                    <p class="fw-semibold mb-0">
+                        @Model.MaHocVien
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Họ tên
+                    </p>
+                    <p class="fw-semibold mb-0">
+                        @Model.HoTen
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Số điện thoại
+                    </p>
+                    <p class="mb-0">
+                        @Model.SoDienThoai
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Email
+                    </p>
+                    <p class="mb-0">
+                        @Model.Email
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Ngày sinh
+                    </p>
+
+                    @if (Model.NgaySinh.HasValue)
+                    {
+                        <p class="mb-0">
+                            @Model.NgaySinh.Value.ToString("dd/MM/yyyy")
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">
+                            Chưa cập nhật
+                        </p>
+                    }
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Giới tính
+                    </p>
+                    <p class="mb-0">
+                        @gioiTinh
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- 2. THONG TIN PHU HUYNH -->
+    <!-- ===================================== -->
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-semibold mb-0">
+                2. Thông tin phụ huynh
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Họ tên phụ huynh
+                    </p>
+
+                    <p class="mb-0">
+                        @(string.IsNullOrWhiteSpace(
+                            Model.HoTenPhuHuynh)
+                            ? "Chưa cập nhật"
+                            : Model.HoTenPhuHuynh)
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Số điện thoại phụ huynh
+                    </p>
+
+                    <p class="mb-0">
+                        @(string.IsNullOrWhiteSpace(
+                            Model.SdtPhuHuynh)
+                            ? "Chưa cập nhật"
+                            : Model.SdtPhuHuynh)
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- 3. THONG TIN DAO TAO -->
+    <!-- ===================================== -->
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-semibold mb-0">
+                3. Thông tin đào tạo
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Trình độ hiện tại
+                    </p>
+
+                    <p class="fw-semibold mb-0">
+                        @(string.IsNullOrWhiteSpace(Model.TenTrinhDo)
+                            ? "Chưa xác định"
+                            : Model.TenChuongTrinh + " · " + Model.TenTrinhDo)
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">Hợp đồng hiệu lực hôm nay</p>
+                    @if (Model.SoHopDongHieuLuc > 1)
+                    {
+                        <p class="text-danger">Có @Model.SoHopDongHieuLuc hợp đồng đồng thời; cần rà soát.</p>
+                    }
+                    else if (Model.HopDongHieuLuc is { } hd)
+                    {
+                        <div class="fw-semibold">@hd.MaHopDong · @hd.TenChuongTrinh</div>
+                        <div>@(hd.HinhThuc == "online" ? "Trực tuyến" : "Trực tiếp") · @(hd.LoaiLop == "group" ? "Nhóm" : "1-1")</div>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Chưa có hợp đồng hiệu lực</span>
+                    }
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Trạng thái học viên
+                    </p>
+
+                    <span class="badge @mauTrangThai">
+                        @tenTrangThai
+                    </span>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Nhân viên đào tạo phụ trách
+                    </p>
+
+                    <p class="fw-semibold mb-1">
+                        @Model.NguoiPhuTrach
+                    </p>
+
+                    <small class="text-muted">
+                        Mã tài khoản:
+                        @Model.NguoiPhuTrachId
+                    </small>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Tài khoản học viên liên kết
+                    </p>
+
+                    @if (Model.TaiKhoanId.HasValue)
+                    {
+                        <p class="mb-0">
+                            Mã tài khoản:
+                            @Model.TaiKhoanId.Value
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">
+                            Chưa cấp tài khoản đăng nhập
+                        </p>
+                    }
+                </div>
+
+                <!-- LICH RANH -->
+                <div class="col-12">
+                    <hr />
+
+                    <div class="d-flex justify-content-between
+                                align-items-center flex-wrap gap-3">
+
+                        <div>
+                            <h6 class="fw-semibold mb-2">
+                                Lịch rảnh học viên
+                            </h6>
+
+                            <p class="text-muted small mb-0">
+                                Xem, cập nhật và xác nhận
+                                các khung giờ rảnh trong tuần.
+                            </p>
+                        </div>
+
+                        <a asp-controller="LichRanhHocVien"
+                           asp-action="CapNhat"
+                           asp-route-id="@Model.Id"
+                           class="btn btn-outline-primary">
+                            Xem / Cập nhật lịch rảnh
+                        </a>
+
+                    </div>
+                </div>
+
+                <!-- MOI: CHUYEN TRANG THAI -->
+                <div class="col-12">
+                    <hr />
+
+                    <div class="d-flex justify-content-between
+                                align-items-center flex-wrap gap-3">
+
+                        <div>
+                            <h6 class="fw-semibold mb-2">
+                                Cập nhật trạng thái học viên
+                            </h6>
+
+                            <p class="text-muted small mb-0">
+                                Tạm dừng, nghỉ hẳn hoặc
+                                quay lại học theo quy trình
+                                nghiệp vụ đã thống nhất.
+                            </p>
+                        </div>
+
+                        @if (coTheChuyenTrangThai)
+                        {
+                            <a asp-controller="TrangThaiHocVien"
+                               asp-action="CapNhat"
+                               asp-route-id="@Model.Id"
+                               class="btn btn-outline-warning text-dark">
+                                Xem / Cập nhật trạng thái
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                Không hỗ trợ chuyển trạng thái
+                            </span>
+                        }
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- 4. THONG TIN HE THONG -->
+    <!-- ===================================== -->
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-semibold mb-0">
+                4. Thông tin hệ thống
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Ngày tạo hồ sơ
+                    </p>
+
+                    @if (Model.CreatedAt.HasValue)
+                    {
+                        <p class="mb-0">
+                            @Model.CreatedAt.Value.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+
+                            <small class="text-muted">
+                                (Giờ Việt Nam)
+                            </small>
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">
+                            Chưa có
+                        </p>
+                    }
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">
+                        Cập nhật lần cuối
+                    </p>
+
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <p class="mb-0">
+                            @Model.UpdatedAt.Value.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+
+                            <small class="text-muted">
+                                (Giờ Việt Nam)
+                            </small>
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">
+                            Chưa có
+                        </p>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- GHI CHU NGHIEP VU -->
+    <!-- ===================================== -->
+
+    <div class="alert alert-info">
+
+        <strong>Thông tin nghiệp vụ:</strong>
+
+        <p class="mb-0 mt-2 small">
+            Cập nhật thông tin cá nhân, lịch rảnh
+            và trạng thái học viên được quản lý trong hồ sơ học viên.
+
+            Khi chuyển sang Tạm dừng hoặc Nghỉ hẳn,
+            hệ thống phải xử lý các dữ liệu liên quan
+            theo quy tắc nghiệp vụ.
+
+            Việc chuyển trạng thái không được
+            tự động đóng lớp hoặc làm mất
+            lịch sử học tập và sổ cái số buổi.
+        </p>
+
+    </div>
+
+    <!-- ===================================== -->
+    <!-- NUT THAO TAC CUOI TRANG -->
+    <!-- ===================================== -->
+
+    <div class="d-flex justify-content-end
+                flex-wrap gap-2 mt-4">
+
+        <a asp-controller="HocVien"
+           asp-action="CapNhat"
+           asp-route-id="@Model.Id"
+           class="btn btn-primary">
+            Cập nhật hồ sơ
+        </a>
+
+        <a asp-controller="LichRanhHocVien"
+           asp-action="CapNhat"
+           asp-route-id="@Model.Id"
+           class="btn btn-outline-primary">
+            Cập nhật lịch rảnh
+        </a>
+
+        @if (coTheChuyenTrangThai)
+        {
+            <a asp-controller="TrangThaiHocVien"
+               asp-action="CapNhat"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-warning text-dark">
+                Cập nhật trạng thái
+            </a>
+        }
+
+        <a asp-controller="HocVien"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Quay về danh sách
+        </a>
+
+    </div>
+
+</div>
