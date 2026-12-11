@@ -42,3 +42,6 @@ Giáo viên/trợ giảng xem hồ sơ và lịch rảnh của bản thân ở c
 ## Quyền truy cập
 
 Tài liệu phục vụ đánh giá khóa luận. Giữ repository Private, chỉ cấp quyền cho người được phép. Không công khai nếu chưa được phép sử dụng và chia sẻ mã nguồn, tài liệu nghiệp vụ và tài nguyên thương hiệu. Không đưa file backup, danh sách tài khoản demo, báo cáo chứa dữ liệu cá nhân hoặc bí mật lên repository.
+
+## G6 FINAL - 11/12/2026
+Bo sung trang chi tiet lop hoc chi doc cho NVDT.

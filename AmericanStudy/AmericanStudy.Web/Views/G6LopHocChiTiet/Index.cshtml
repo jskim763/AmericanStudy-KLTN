@@ -1,0 +1,109 @@
+@model AmericanStudy.Web.ViewModels.G6LopHocChiTietVm
+@using AmericanStudy.Web.Models.Entities
+@{
+    ViewData["Title"] = "Chi tiết lớp học";
+    var active = Model.TrangThai == TrangThaiLopHoc.Active;
+    var daDay = Model.KyNangs.Sum(k => k.DaDay);
+    var tongChuan = Model.SoBuoiChuan * Model.KyNangs.Count;
+    string HienNgay(DateOnly? d) => d?.ToString("dd/MM/yyyy") ?? "—";
+    string HienThu(byte thu) => thu == 8 ? "Chủ nhật" : $"Thứ {thu}";
+    string TinhTrangBuoi(string s) => s == TrangThaiBuoiHoc.Locked ? "Đã chốt" : s == TrangThaiBuoiHoc.Cancelled ? "Đã hủy" : "Chưa chốt";
+    string TinhTrangHv(string s) => s == TrangThaiHocVien.Studying ? "Đang học" : s == TrangThaiHocVien.Paused ? "Tạm dừng" : s == TrangThaiHocVien.Quit ? "Nghỉ hẳn" : s;
+}
+<div class="container py-4 mb-5">
+    <div class="d-flex justify-content-between flex-wrap gap-3 mb-3">
+        <div>
+            <a asp-controller="LopHoc" asp-action="Index" class="text-decoration-none">← Danh sách lớp học</a>
+            <h2 class="fw-bold text-primary mt-2 mb-1">Chi tiết lớp học – @Model.MaLop</h2>
+            <p class="text-muted mb-1">@Model.ChuongTrinh – @Model.TrinhDo · @(Model.HinhThuc == HinhThucHoc.Online ? "Trực tuyến" : "Trực tiếp") · @(Model.LoaiLop == LoaiLop.Group ? "Nhóm" : "1–1")</p>
+            <p class="small text-muted mb-0">Ngày bắt đầu: @HienNgay(Model.NgayBatDau) · Ngày đối chiếu: @HienNgay(Model.NgayDoiChieu) · Chỉ đọc</p>
+        </div>
+        <div>
+            <span class="badge @(active ? "text-bg-success" : "text-bg-secondary")">@(active ? "Đang hoạt động" : "Đã đóng")</span>
+        </div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">Sĩ số hiện tại / sức chứa</div><div class="fs-3 fw-bold text-primary">@Model.SiSo / @Model.SucChua</div><div class="small text-muted">Chờ ngày vào: @Model.ChoNgayVao</div></div></div></div>
+        <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">Buổi theo lịch đã dạy</div><div class="fs-3 fw-bold text-primary">@daDay @if (!Model.LaTrinhDoCuoi) { <span>/ @tongChuan</span> }</div><div class="small text-muted">@(Model.LaTrinhDoCuoi ? "Lũy kế các khóa Advanced" : "Theo số buổi chuẩn từng kỹ năng")</div></div></div></div>
+        <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">Kỹ năng / tổng số buổi đã sinh</div><div class="fs-3 fw-bold">@Model.KyNangs.Count / @Model.TongBuoi</div><div class="small text-muted">Tổng số buổi gồm cả bổ sung và đã hủy</div></div></div></div>
+    </div>
+    <nav class="nav nav-tabs mb-3" aria-label="Chi tiết lớp">
+        <a class="nav-link @(Model.Tab == "tong-quan" ? "active" : "")" asp-route="G6LopHocChiTiet" asp-route-id="@Model.Id" asp-route-tab="tong-quan">Tổng quan</a>
+        <a class="nav-link @(Model.Tab == "hoc-vien" ? "active" : "")" asp-route="G6LopHocChiTiet" asp-route-id="@Model.Id" asp-route-tab="hoc-vien">Học viên (@Model.SiSo)</a>
+        <a class="nav-link @(Model.Tab == "buoi-hoc" ? "active" : "")" asp-route="G6LopHocChiTiet" asp-route-id="@Model.Id" asp-route-tab="buoi-hoc">Buổi học (@Model.TongBuoi)</a>
+    </nav>
+    @if (Model.Tab == "tong-quan")
+    {
+        <section class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Tiến độ giảng dạy theo kỹ năng</div>
+            <div class="card-body">
+                <p class="small text-muted">Chỉ tính buổi theo lịch đã chốt hợp lệ theo thời gian, không tính buổi bổ sung, đã hủy hoặc chưa chốt. Đây không phải tiến độ tham dự của học viên.</p>
+                @if (Model.KyNangs.Count == 0) { <p class="text-muted mb-0">Chưa có kỹ năng.</p> }
+                @foreach (var k in Model.KyNangs)
+                {
+                    <div class="d-flex justify-content-between mb-1"><strong>@k.TenKyNang</strong><span>@k.DaDay @(Model.LaTrinhDoCuoi ? "buổi (lũy kế)" : $"/ {Model.SoBuoiChuan} buổi")</span></div>
+                    @if (!Model.LaTrinhDoCuoi && Model.SoBuoiChuan > 0)
+                    {
+                        var percent = (int)Math.Clamp(100L * k.DaDay / Model.SoBuoiChuan, 0L, 100L);
+                        <div class="progress mb-1" role="progressbar" aria-label="@k.TenKyNang" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: @(percent)%"></div></div>
+                    }
+                    <p class="small text-muted mb-3">Theo lịch: @k.TheoLich · Chưa chốt: @k.ChuaChot · Đã hủy: @k.DaHuy
+                        @if (k.DaChotTuongLai > 0) { <span class="text-danger"> · Đã chốt trong tương lai (không tính): @k.DaChotTuongLai</span> }
+                    </p>
+                }
+            </div>
+        </section>
+        <section class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Ca học định kỳ</div>
+            <div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Kỹ năng</th><th>Thứ</th><th>Giờ bắt đầu</th><th>Giờ kết thúc</th></tr></thead><tbody>
+            @if (Model.CaHocs.Count == 0) { <tr><td colspan="4" class="text-center text-muted">Chưa có ca học.</td></tr> }
+            @foreach (var c in Model.CaHocs) { <tr><td>@c.TenKyNang</td><td>@HienThu(c.Thu)</td><td>@c.BatDau.ToString("HH:mm")</td><td>@c.KetThuc.ToString("HH:mm")</td></tr> }
+            </tbody></table></div>
+        </section>
+        <section class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">Phân công giảng dạy</div>
+            <div class="card-body pb-1"><p class="small text-muted">Phân công theo kỹ năng và khoảng ngày, không đồng nhất với người dạy thực tế từng buổi. Không có dòng trợ giảng nghĩa là chưa có phân công trợ giảng trong khoảng tương ứng.</p></div>
+            <div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Kỹ năng</th><th>Vai trò</th><th>Họ tên</th><th>Từ ngày</th><th>Đến ngày</th><th>Trạng thái</th></tr></thead><tbody>
+            @if (Model.PhanCongs.Count == 0) { <tr><td colspan="6" class="text-center text-muted">Chưa có phân công.</td></tr> }
+            @foreach (var p in Model.PhanCongs)
+            {
+                <tr><td>@p.TenKyNang</td><td>@(p.VaiTro == LoaiGiangVien.Teacher ? "Giáo viên" : "Trợ giảng")</td><td>@p.HoTen</td><td>@HienNgay(p.TuNgay)</td><td>@(p.DenNgay.HasValue ? HienNgay(p.DenNgay) : "Chưa kết thúc")</td><td>@p.TrangThai @if (p.NgayNgungDay.HasValue) { <span class="small text-muted d-block">Ngừng dạy: @HienNgay(p.NgayNgungDay)</span> }</td></tr>
+            }
+            </tbody></table></div>
+        </section>
+    }
+    else if (Model.Tab == "hoc-vien")
+    {
+        foreach (var nhom in new[] { "Đang trong lớp", "Chờ ngày vào", "Đã rời lớp" })
+        {
+            var rows = Model.ThanhViens.Where(t => t.TrangThaiThanhVien == nhom).ToList();
+            <section class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">@nhom (@rows.Count)</div>
+                <div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Mã học viên</th><th>Họ tên</th><th>Ngày vào</th><th>Ngày ra</th><th>Trạng thái học viên hiện tại</th></tr></thead><tbody>
+                @if (rows.Count == 0) { <tr><td colspan="5" class="text-center text-muted">Không có học viên.</td></tr> }
+                @foreach (var t in rows) { <tr><td>@t.MaHocVien</td><td>@t.HoTen</td><td>@HienNgay(t.NgayVao)</td><td>@HienNgay(t.NgayRa)</td><td>@TinhTrangHv(t.TrangThaiHocVien)</td></tr> }
+                </tbody></table></div>
+            </section>
+        }
+        <p class="small text-muted">Sĩ số tính theo thành viên còn hiệu lực tại ngày đối chiếu; không bao gồm học viên chỉ đến học bù. Một học viên có thể có nhiều giai đoạn lịch sử.</p>
+    }
+    else if (Model.Tab == "buoi-hoc")
+    {
+        <section class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">Danh sách buổi học (@Model.TongBuoi)</div>
+            <div class="card-body pb-1"><p class="small text-muted">Ngày giờ thực tế được lưu tại từng buổi. Người dạy được xác định theo quy tắc UC4 tại ngày buổi; buổi chưa diễn ra là thông tin dự kiến. Buổi đã hủy không tính là đã dạy.</p></div>
+            <div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Ngày</th><th>Giờ</th><th>Kỹ năng</th><th>Bài học</th><th>Loại buổi</th><th>GV / TA</th><th>Phòng / Online</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>
+            @if (Model.BuoiHocs.Count == 0) { <tr><td colspan="9" class="text-center text-muted">Chưa có buổi học.</td></tr> }
+            @foreach (var b in Model.BuoiHocs)
+            {
+                <tr><td class="text-nowrap">@HienNgay(b.Ngay)</td><td class="text-nowrap">@b.BatDau.ToString("HH:mm") – @b.KetThuc.ToString("HH:mm")</td><td>@b.TenKyNang</td><td>@(b.BaiHoc ?? "—")</td><td>@(b.LoaiBuoi == LoaiBuoiHoc.Regular ? "Theo lịch" : "Bổ sung")</td><td>@b.GiaoVien<span class="small text-muted d-block">@b.TroGiang</span></td><td>@b.DiaDiem</td><td><span class="badge @(b.TrangThai == TrangThaiBuoiHoc.Locked ? "bg-success" : b.TrangThai == TrangThaiBuoiHoc.Cancelled ? "bg-secondary" : "bg-warning text-dark")">@TinhTrangBuoi(b.TrangThai)</span></td><td><a asp-controller="BuoiHoc" asp-action="ChiTiet" asp-route-id="@b.Id">Xem buổi</a></td></tr>
+            }
+            </tbody></table></div>
+            <nav class="d-flex justify-content-end align-items-center flex-wrap gap-2 p-3" aria-label="Phân trang buổi học">
+                @if (Model.Trang > 1) { <a class="btn btn-sm btn-outline-primary" asp-route="G6LopHocChiTiet" asp-route-id="@Model.Id" asp-route-tab="buoi-hoc" asp-route-page="@(Model.Trang - 1)">Trang trước</a> }
+                <span class="small">Trang @Model.Trang / @Model.TongTrang</span>
+                @if (Model.Trang < Model.TongTrang) { <a class="btn btn-sm btn-outline-primary" asp-route="G6LopHocChiTiet" asp-route-id="@Model.Id" asp-route-tab="buoi-hoc" asp-route-page="@(Model.Trang + 1)">Trang sau</a> }
+            </nav>
+        </section>
+    }
+</div>
