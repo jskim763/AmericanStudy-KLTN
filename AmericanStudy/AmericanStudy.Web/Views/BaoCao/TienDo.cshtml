@@ -1,4 +1,4 @@
-﻿@model AmericanStudy.Web.ViewModels.Uc6TienDoV12Vm
+@model AmericanStudy.Web.ViewModels.Uc6TienDoV12Vm
 @using AmericanStudy.Web.ViewModels
 @using System.Linq
 @{
@@ -6,122 +6,338 @@
     var report = Model.Bang;
     var f = report.Loc;
     var staff = User.IsInRole("staff");
+    var hocVienThuong = Model.HocViens.Where(x => !x.LaAdvanced).ToList();
+    var hocVienAdvanced = Model.HocViens.Where(x => x.LaAdvanced).ToList();
+    var duDieuKien = hocVienThuong.Count(x => !x.KhongCoDuLieuP4 && x.Du15MoiKyNang);
+    var canHocTiep = hocVienThuong.Count(x => !x.KhongCoDuLieuP4 && !x.Du15MoiKyNang);
+    var thieuDuLieu = hocVienThuong.Count(x => x.KhongCoDuLieuP4);
     Func<string, string> tabUrl = tab => Url.Action("TienDo", "BaoCao", new {
         NhomTienDo = tab, f.ChuongTrinhId, f.TrinhDoId, f.TuKhoa,
         f.TuNgayVn, f.DenNgayVn, f.ChiCuaToi,
         f.NguoiPhuTrachId, BoLocDaGui = true
     }) ?? "#";
     var tabs = new[] {
-        (Key: "thuong", Label: "Beginner / Intermediate", Count: Model.HocViens.Count(x => !x.LaAdvanced)),
-        (Key: "advanced", Label: "Advanced", Count: Model.HocViens.Count(x => x.LaAdvanced)),
-        (Key: "tong_hop", Label: "Hoàn thành trình độ", Count: Model.TongHops.Count)
+        (Key: "thuong", Label: "Beginner / Intermediate", Count: hocVienThuong.Count, Unit: "học viên"),
+        (Key: "advanced", Label: "Advanced", Count: hocVienAdvanced.Count, Unit: "học viên"),
+        (Key: "tong_hop", Label: "Xem theo lớp", Count: Model.TongHops.Count, Unit: "lớp có dữ liệu")
     };
 }
-<div class="container-fluid my-4" style="max-width: 1400px">
-    <h2 class="text-primary h3">Báo cáo tiến độ và kết quả</h2>
+<div class="container-fluid my-4 uc6-progress-report" style="max-width: 1400px">
+    <div class="mb-3">
+        <h2 class="h3 text-primary mb-1">Báo cáo tiến độ và kết quả</h2>
+        <p class="text-muted mb-0">Theo dõi học viên đã học đến đâu và còn đủ điều kiện học tiếp hay chưa.</p>
+    </div>
+
     <partial name="_BoLoc" model="@(new Uc6BoLocViewVm {
         Loc = f, ChuongTrinhs = report.ChuongTrinhs, TrinhDos = report.TrinhDos,
         HanhDong = "TienDo", HanhDongCsv = "CsvTienDo", CoNgay = true,
         LaStaff = staff, Nhom = Model.Nhom,
         NhanVienPhuTrachs = Model.NhanVienPhuTrachs })" />
-    @if (report.Loi != null) { <div class="alert alert-danger">@report.Loi</div> }
+
+    @if (report.Loi != null)
+    {
+        <div class="alert alert-danger">@report.Loi</div>
+    }
     else
     {
-        <div class="row row-cols-1 row-cols-md-3 g-2 mb-3 uc6-no-print">
-            @foreach (var t in tabs)
+        <nav class="row g-2 mb-3 uc6-no-print" aria-label="Chọn loại báo cáo tiến độ">
+            @foreach (var tab in tabs)
             {
-                <div class="col"><a href="@tabUrl(t.Key)"
-                    class="card card-body text-decoration-none text-body @(Model.Nhom == t.Key ? "border-primary border-2" : "")">
-                    <span class="small text-muted">@t.Label</span><strong class="text-primary fs-5">@t.Count</strong>
-                </a></div>
+                <div class="col-12 col-md-4">
+                    <a href="@tabUrl(tab.Key)"
+                       class="uc6-progress-tab @(Model.Nhom == tab.Key ? "is-active" : "")"
+                       aria-current="@(Model.Nhom == tab.Key ? "page" : null)">
+                        <span class="uc6-progress-tab__label">@tab.Label</span>
+                        <span class="uc6-progress-tab__count">@tab.Count <span>@tab.Unit</span></span>
+                    </a>
+                </div>
             }
-        </div>
-        @if (report.CatGioiHan) { <div class="alert alert-warning">Đã giới hạn @report.GioiHan dòng kỹ năng gốc; tỷ lệ và số học viên có thể chưa đầy đủ. Đối chiếu bộ lọc hẹp hơn.</div> }
+        </nav>
+
+        @if (report.CatGioiHan)
+        {
+            <div class="alert alert-warning">Dữ liệu đang bị giới hạn @report.GioiHan dòng. Hãy thu hẹp bộ lọc để xem số liệu đầy đủ.</div>
+        }
+
         @if (Model.Nhom == "tong_hop")
         {
-            <h3 class="h5">Tỷ lệ hoàn thành theo lớp và trình độ</h3>
-            <div class="table-responsive"><table class="table table-sm table-bordered table-striped align-middle">
-                <thead class="table-light"><tr><th>Chương trình / trình độ</th><th>Lớp</th><th>Học viên</th><th>Đủ điều kiện</th><th>Tỷ lệ hoàn thành</th><th>Chuyên cần trung bình trong kỳ</th></tr></thead>
-                <tbody>
-                @foreach (var x in Model.TongHops)
-                {
-                    <tr><td>@x.ChuongTrinh / @x.TrinhDo</td>
-                        <td>@if (staff) { <a asp-controller="P4" asp-action="ChiTiet" asp-route-lopHocId="@x.LopHocId">@x.MaLop</a> } else { @x.MaLop }</td>
-                        <td>@x.SoHocVien</td><td>@(x.SoDuDieuKien?.ToString() ?? "—")</td>
-                        <td>@Uc6Nhan.PhanTram(x.TyLeHoanThanh)</td>
-                        <td>@Uc6Nhan.PhanTram(x.ChuyenCanTrungBinh)</td></tr>
-                }
-                @if (Model.TongHops.Count == 0) { <tr><td colspan="6" class="text-muted">Không có dữ liệu trong bộ lọc.</td></tr> }
-                </tbody>
-            </table></div>
-            <p class="small text-muted">“Đủ điều kiện” lấy trực tiếp từ điều kiện đủ số buổi theo từng kỹ năng cho Beginner/Intermediate. Advanced không có tiêu chí đủ 15 bài cố định nên hiển thị “—”. Khi chưa đủ dữ liệu tiến độ, không tự hiển thị 0%.</p>
+            <section class="uc6-progress-panel">
+                <div class="uc6-progress-heading">
+                    <div>
+                        <h3 class="h5 mb-1">Tổng hợp theo lớp</h3>
+                        <p class="text-muted mb-0 small">Đếm học viên có dữ liệu đối chiếu, <strong>không phải sĩ số đang học</strong>.</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 uc6-progress-table">
+                        <thead><tr><th>Lớp / trình độ</th><th>HV trong báo cáo</th><th>Đạt chuẩn cá nhân</th><th>Thông tin khác</th></tr></thead>
+                        <tbody>
+                        @foreach (var x in Model.TongHops)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">
+                                        @if (staff)
+                                        {
+                                            <a asp-controller="P4" asp-action="ChiTiet" asp-route-lopHocId="@x.LopHocId">@x.MaLop</a>
+                                        }
+                                        else { @x.MaLop }
+                                    </div>
+                                    <div class="small text-muted">@x.ChuongTrinh · @x.TrinhDo</div>
+                                </td>
+                                <td><strong class="uc6-progress-number">@x.SoHocVien</strong> <span class="small text-muted">HV</span></td>
+                                <td>
+                                    @if (x.LaAdvanced)
+                                    {
+                                        <span class="uc6-progress-state is-neutral">Không áp dụng</span>
+                                        <div class="small text-muted mt-1">Advanced không xét hoàn thành trình độ</div>
+                                    }
+                                    else if (!x.SoDuDieuKien.HasValue)
+                                    {
+                                        <span class="uc6-progress-state is-neutral">Thiếu dữ liệu</span>
+                                    }
+                                    else
+                                    {
+                                        <strong>@x.SoDuDieuKien.Value / @x.SoHocVien HV</strong>
+                                        <span class="uc6-progress-state @(x.SoDuDieuKien.Value == x.SoHocVien ? "is-success" : "is-pending") ms-2">@Uc6Nhan.PhanTram(x.TyLeHoanThanh)</span>
+                                    }
+                                </td>
+                                <td>
+                                    <details class="uc6-progress-detail">
+                                        <summary>Chuyên cần trong kỳ</summary>
+                                        <div class="mt-2 small">
+                                            <strong>@Uc6Nhan.PhanTram(x.ChuyenCanTrungBinh)</strong> trung bình.
+                                            <div class="text-muted">Chỉ tính những lượt đã điểm danh trong kỳ; không phải tỷ lệ hoàn thành khóa.</div>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.TongHops.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-4">Không có lớp phù hợp với bộ lọc.</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="uc6-progress-note">Lớp có thể đã dạy đủ buổi nhưng học viên vẫn chưa hoàn thành nếu còn vắng hoặc thiếu lượt Có mặt hợp lệ.</div>
+            </section>
         }
         else if (Model.Nhom == "advanced")
         {
-            <h3 class="h5">Tiến độ Advanced</h3>
-            <div class="table-responsive"><table class="table table-sm table-bordered table-striped align-middle">
-                <thead class="table-light"><tr><th>Học viên</th><th>Lớp tính tiến độ</th><th>Trình độ</th><th>Lượt có mặt hợp lệ tích lũy</th><th>Chuyên cần trong kỳ</th><th>Đầu vào / cuối khóa</th></tr></thead>
-                <tbody>
-                @foreach (var x in Model.DangXem)
-                {
-                    <tr>
-                        <td><strong>@x.MaHocVien</strong><div class="small">@x.HoTen</div>
-                            <details class="small mt-1"><summary>Xem từng kỹ năng</summary>
-                                @if (x.KhongCoDuLieuP4) { <span>— Không có dữ liệu tiến độ; cần đối chiếu.</span> }
-                                else { @foreach (var k in x.KyNangs) { <div>@k.KyNang: @k.LuotCoMatHopLe lượt (chính @k.LuotChinh, bù @k.LuotHocBu)</div> } }
-                                @if (staff) { <a asp-controller="P4" asp-action="TienDoHocVien" asp-route-lopHocId="@x.LopHocId" asp-route-hocVienId="@x.HocVienId">Xem tiến độ</a> }
-                            </details>
-                        </td>
-                        <td>@x.MaLop</td><td>@x.TrinhDo</td>
-                        <td>@(x.KhongCoDuLieuP4 ? "—" : x.LuotCoMatHopLe.ToString())</td>
-                        <td>@Uc6Nhan.PhanTram(x.ChuyenCan)</td>
-                        <td>@x.DiemDauVao / @x.DiemCuoiKhoa</td>
-                    </tr>
-                }
-                @if (!Model.DangXem.Any()) { <tr><td colspan="6" class="text-muted">Không có học viên Advanced phù hợp.</td></tr> }
-                </tbody>
-            </table></div>
-            <p class="small text-muted">Advanced không có danh mục 15 bài: không gán 0%, không kiểm “đủ 15 bài”. Chỉ số hợp lệ hiện là <strong>tích lũy trong lớp</strong>, chưa tách riêng từng khóa Advanced 15 buổi; chuyên cần là trong kỳ lọc.</p>
+            <section class="uc6-progress-panel">
+                <div class="uc6-progress-heading">
+                    <div>
+                        <h3 class="h5 mb-1">Advanced · Lượt học theo từng kỹ năng</h3>
+                        <p class="text-muted small mb-0">Advanced vẫn theo từng kỹ năng, nhưng học theo các khóa nối tiếp. Dưới đây là <strong>số lượt Có mặt hợp lệ tích lũy</strong>, không phải tỷ lệ hoàn thành trình độ.</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 uc6-progress-table">
+                        <thead><tr><th>Học viên</th><th>Lớp đối chiếu</th><th class="uc6-progress-skill-col">Theo từng kỹ năng</th><th>Chuyên cần trong kỳ</th><th>Chi tiết</th></tr></thead>
+                        <tbody>
+                        @foreach (var x in Model.DangXem)
+                        {
+                            <tr>
+                                <td><strong>@x.HoTen</strong><div class="small text-muted">@x.MaHocVien</div></td>
+                                <td><strong>@x.MaLop</strong><div class="small text-muted">@x.ChuongTrinh · @x.TrinhDo</div></td>
+                                <td class="uc6-progress-skills">
+                                    @if (x.KhongCoDuLieuP4 || !x.KyNangs.Any())
+                                    {
+                                        <span class="text-muted small">Chưa có dữ liệu theo kỹ năng</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="uc6-adv-skill-list">
+                                            @foreach (var k in x.KyNangs)
+                                            {
+                                                <div class="uc6-adv-skill-row">
+                                                    <span class="uc6-adv-skill-label">@k.KyNang</span>
+                                                    <strong class="uc6-adv-skill-count">@k.LuotCoMatHopLe <span>lượt</span></strong>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (x.DiemDanhTrongKy == 0)
+                                    {
+                                        <span class="text-muted small">Chưa có lượt điểm danh trong kỳ</span>
+                                    }
+                                    else
+                                    {
+                                        <strong>@Uc6Nhan.PhanTram(x.ChuyenCan)</strong>
+                                        <div class="small text-muted">@x.CoMatTrongKy / @x.DiemDanhTrongKy lượt trong kỳ</div>
+                                    }
+                                </td>
+                                <td>
+                                    <details class="uc6-progress-detail">
+                                        <summary>Xem thêm</summary>
+                                        <div class="uc6-progress-extra mt-2">
+                                            <div>Tổng Có mặt tích lũy: <strong>@x.LuotCoMatHopLe lượt</strong></div>
+                                            @foreach (var k in x.KyNangs)
+                                            {
+                                                <div><strong>@k.KyNang:</strong> lớp chính @k.LuotChinh, học bù @k.LuotHocBu.</div>
+                                            }
+                                            @if (x.KhongCoDuLieuP4) { <div>Chưa có dữ liệu để đối chiếu.</div> }
+                                            <div>Điểm đầu vào: @x.DiemDauVao</div>
+                                            <div>Điểm cuối khóa: @x.DiemCuoiKhoa</div>
+                                            @if (staff)
+                                            {
+                                                <a asp-controller="P4" asp-action="TienDoHocVien" asp-route-lopHocId="@x.LopHocId" asp-route-hocVienId="@x.HocVienId">Mở đối chiếu học viên</a>
+                                            }
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.DangXem.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-4">Không có học viên Advanced phù hợp.</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="uc6-progress-note">Mỗi kỹ năng có số lượt tích lũy riêng. Advanced <strong>không có điều kiện hoàn thành trình độ 15/15</strong>; chuyên cần 100% chỉ là tỷ lệ Có mặt trong kỳ có dữ liệu điểm danh.</div>
+            </section>
         }
         else
         {
-            <h3 class="h5">Tiến độ Beginner / Intermediate theo học viên</h3>
-            <div class="table-responsive"><table class="table table-sm table-bordered table-striped align-middle">
-                <thead class="table-light"><tr><th>Học viên</th><th>Lớp tính tiến độ</th><th>Trình độ</th><th>Kỹ năng 1</th><th>Kỹ năng 2</th><th>Đủ điều kiện</th><th>Chuyên cần kỳ</th><th>Đầu vào / cuối khóa</th></tr></thead>
-                <tbody>
-                @foreach (var x in Model.DangXem)
-                {
-                    <tr>
-                        <td><strong>@x.MaHocVien</strong><div class="small">@x.HoTen</div>
-                            <details class="small mt-1"><summary>Chi tiết kỹ năng</summary>
-                                @if (x.KhongCoDuLieuP4) { <div>— Không có dữ liệu tiến độ; cần đối chiếu.</div> }
-                                else
-                                {
-                                    @foreach (var k in x.KyNangs)
+            <div class="row g-2 mb-3">
+                <div class="col-6 col-lg-3"><div class="uc6-progress-metric"><span>Học viên đối chiếu</span><strong>@hocVienThuong.Count</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="uc6-progress-metric"><span>Đủ 15 lượt / kỹ năng</span><strong class="text-success">@duDieuKien</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="uc6-progress-metric"><span>Chưa đủ tiến độ</span><strong>@canHocTiep</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="uc6-progress-metric"><span>Chưa có dữ liệu</span><strong>@thieuDuLieu</strong></div></div>
+            </div>
+            <section class="uc6-progress-panel">
+                <div class="uc6-progress-heading">
+                    <div>
+                        <h3 class="h5 mb-1">Tiến độ từng học viên</h3>
+                        <p class="text-muted small mb-0">Mỗi kỹ năng cần <strong>15 lượt Có mặt hợp lệ</strong> ở các buổi đã chốt. Lớp dạy đủ buổi không có nghĩa học viên đã học đủ.</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 uc6-progress-table">
+                        <thead><tr><th>Học viên</th><th>Lớp đối chiếu</th><th class="uc6-progress-skill-col">Tiến độ theo kỹ năng</th><th>Kết quả</th><th>Chi tiết</th></tr></thead>
+                        <tbody>
+                        @foreach (var x in Model.DangXem)
+                        {
+                            <tr>
+                                <td><strong>@x.HoTen</strong><div class="small text-muted">@x.MaHocVien</div></td>
+                                <td><strong>@x.MaLop</strong><div class="small text-muted">@x.ChuongTrinh · @x.TrinhDo</div></td>
+                                <td class="uc6-progress-skills">
+                                    @if (x.KhongCoDuLieuP4 || !x.KyNangs.Any())
                                     {
-                                        <div><strong>@k.KyNang:</strong> @k.LuotCoMatHopLe lượt hợp lệ; chính/bù @k.LuotChinh/@k.LuotHocBu; bài có mặt @k.BaiDaHoc/@k.BaiTrongDanhMuc; bài chưa có mặt @k.BaiConThieu</div>
+                                        <span class="text-muted small">Chưa có dữ liệu tiến độ</span>
                                     }
-                                }
-                                @if (staff) { <a asp-controller="P4" asp-action="TienDoHocVien" asp-route-lopHocId="@x.LopHocId" asp-route-hocVienId="@x.HocVienId">Xem tiến độ</a> }
-                            </details>
-                        </td>
-                        <td>@x.MaLop</td><td>@x.TrinhDo</td>
-                        <td>@if (x.KhongCoDuLieuP4) { <span>— / cần đối chiếu</span> } else { @foreach (var k in x.KyNangs.Take(1)) { <div class="small">@k.KyNang</div><strong>@k.LuotCoMatHopLe/15</strong> } }</td>
-                        <td>@if (x.KhongCoDuLieuP4) { <span>—</span> } else { @foreach (var k in x.KyNangs.Skip(1)) { <div class="small">@k.KyNang</div><strong>@k.LuotCoMatHopLe/15</strong> } }</td>
-                        <td>@(x.KhongCoDuLieuP4 ? "—" : x.Du15MoiKyNang ? "Có" : "Chưa")</td>
-                        <td>@Uc6Nhan.PhanTram(x.ChuyenCan)</td>
-                        <td>@x.DiemDauVao / @x.DiemCuoiKhoa</td>
-                    </tr>
-                }
-                @if (!Model.DangXem.Any()) { <tr><td colspan="8" class="text-muted">Không có học viên Beginner/Intermediate phù hợp.</td></tr> }
-                </tbody>
-            </table></div>
-            <p class="small text-muted">Kỹ năng bổ sung (nếu có) được liệt kê đầy đủ trong mục “Chi tiết kỹ năng”. Lượt hợp lệ và bài chưa có mặt lấy từ dữ liệu tiến độ; không dùng tỷ lệ hoàn thành của Advanced.</p>
+                                    else
+                                    {
+                                        @foreach (var k in x.KyNangs)
+                                        {
+                                            <div class="uc6-progress-skill">
+                                                <div class="uc6-progress-skill__top"><strong>@k.KyNang</strong><strong>@k.LuotCoMatHopLe/15</strong></div>
+                                                <div class="uc6-progress-track" role="progressbar" aria-label="Tiến độ kỹ năng @k.KyNang" aria-valuenow="@Math.Min(15, Math.Max(0, k.LuotCoMatHopLe))" aria-valuemin="0" aria-valuemax="15">
+                                                    <div class="uc6-progress-fill @(k.LuotCoMatHopLe >= 15 ? "is-complete" : "")" style="width: @(Math.Min(100, Math.Max(0, k.LuotCoMatHopLe * 100 / 15)))%"></div>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+                                </td>
+                                <td>
+                                    @if (x.KhongCoDuLieuP4)
+                                    {
+                                        <span class="uc6-progress-state is-neutral">Cần đối chiếu</span>
+                                    }
+                                    else if (x.Du15MoiKyNang)
+                                    {
+                                        <span class="uc6-progress-state is-success">Đủ tiến độ</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="uc6-progress-state is-pending">Chưa đủ</span>
+                                    }
+                                </td>
+                                <td>
+                                    <details class="uc6-progress-detail">
+                                        <summary>Xem thêm</summary>
+                                        <div class="uc6-progress-extra mt-2">
+                                            <div>Chuyên cần kỳ: <strong>@Uc6Nhan.PhanTram(x.ChuyenCan)</strong> (@x.CoMatTrongKy / @x.DiemDanhTrongKy lượt)</div>
+                                            <div>Điểm đầu vào: @x.DiemDauVao</div>
+                                            <div>Điểm cuối khóa: @x.DiemCuoiKhoa</div>
+                                            @foreach (var k in x.KyNangs)
+                                            {
+                                                <div><strong>@k.KyNang:</strong> chính @k.LuotChinh, bù @k.LuotHocBu; bài chưa Có mặt @k.BaiConThieu.</div>
+                                            }
+                                            @if (staff)
+                                            {
+                                                <a asp-controller="P4" asp-action="TienDoHocVien" asp-route-lopHocId="@x.LopHocId" asp-route-hocVienId="@x.HocVienId">Mở đối chiếu học viên</a>
+                                            }
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.DangXem.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-4">Không có học viên phù hợp với bộ lọc.</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="uc6-progress-note">Lớp đối chiếu có thể là lớp học trước đây, không nhất thiết là lớp học viên đang theo học. Chọn “Xem thêm” để xem chuyên cần và điểm đánh giá.</div>
+            </section>
         }
     }
 </div>
-<style media="print">
-    @@page { size: A4 landscape; margin: 10mm; }
-    .uc6-no-print, header, nav, footer { display: none !important; }
-    body { color: #000; } table { font-size: 8.5pt; }
+<style>
+    .uc6-progress-report .uc6-progress-tab { display: flex; flex-direction: column; justify-content: space-between; min-height: 92px; padding: 14px 18px; border: 1px solid #d9e1ec; border-radius: 12px; background: #fff; color: #223247; text-decoration: none; transition: border-color .15s, background-color .15s; }
+    .uc6-progress-report .uc6-progress-tab:hover { border-color: #486fba; background: #f8faff; }
+    .uc6-progress-report .uc6-progress-tab.is-active { border: 2px solid #315bb0; background: #f1f5ff; padding: 13px 17px; }
+    .uc6-progress-report .uc6-progress-tab__label { font-size: .87rem; font-weight: 600; }
+    .uc6-progress-report .uc6-progress-tab__count { margin-top: 4px; font-size: 1.45rem; font-weight: 750; color: #25498e; }
+    .uc6-progress-report .uc6-progress-tab__count span { font-size: .75rem; font-weight: 500; color: #627086; }
+    .uc6-progress-report .uc6-adv-skill-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    .uc6-progress-report .uc6-adv-skill-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 9px 11px; background: #f2f6fc; border: 1px solid #e1e9f5; border-radius: 9px; }
+    .uc6-progress-report .uc6-adv-skill-label { font-size: .82rem; font-weight: 600; color: #455875; }
+    .uc6-progress-report .uc6-adv-skill-count { font-size: 1.05rem; color: #254b93; white-space: nowrap; }
+    .uc6-progress-report .uc6-adv-skill-count span { font-size: .73rem; color: #5b6a7e; font-weight: 500; }
+    .uc6-progress-report .uc6-progress-metric { min-height: 84px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; background: #fff; border: 1px solid #e0e5ec; border-radius: 12px; }
+    .uc6-progress-report .uc6-progress-metric > span { font-size: .8rem; color: #536174; }
+    .uc6-progress-report .uc6-progress-metric > strong { font-size: 1.55rem; line-height: 1.15; color: #223f83; }
+    .uc6-progress-report .uc6-progress-panel { background: #fff; border: 1px solid #dfe5ee; border-radius: 12px; overflow: hidden; }
+    .uc6-progress-report .uc6-progress-heading { padding: 18px 20px; border-bottom: 1px solid #e7ebf0; }
+    .uc6-progress-report .uc6-progress-table { font-size: .93rem; }
+    .uc6-progress-report .uc6-progress-table thead th { padding: 12px 16px; background: #f3f6fb; color: #35475f; font-size: .82rem; font-weight: 700; white-space: nowrap; border-bottom: 1px solid #dfe5ef; }
+    .uc6-progress-report .uc6-progress-table tbody td { padding: 14px 16px; border-color: #edf0f4; vertical-align: middle; }
+    .uc6-progress-report .uc6-progress-table tbody tr:hover { background: #fbfcff; }
+    .uc6-progress-report .uc6-progress-table .uc6-progress-skill-col { min-width: 190px; }
+    .uc6-progress-report .uc6-progress-skills { min-width: 196px; }
+    .uc6-progress-report .uc6-progress-skill + .uc6-progress-skill { margin-top: 11px; }
+    .uc6-progress-report .uc6-progress-skill__top { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 5px; font-size: .8rem; }
+    .uc6-progress-report .uc6-progress-track { height: 7px; background: #e8edf5; border-radius: 50px; overflow: hidden; }
+    .uc6-progress-report .uc6-progress-fill { height: 100%; background: #477bd2; border-radius: inherit; }
+    .uc6-progress-report .uc6-progress-fill.is-complete { background: #21846b; }
+    .uc6-progress-report .uc6-progress-state { display: inline-block; border-radius: 100px; padding: 6px 10px; font-size: .77rem; line-height: 1.2; font-weight: 700; white-space: nowrap; }
+    .uc6-progress-report .uc6-progress-state.is-success { background: #e4f5eb; color: #11623e; }
+    .uc6-progress-report .uc6-progress-state.is-pending { background: #fff1d6; color: #875500; }
+    .uc6-progress-report .uc6-progress-state.is-neutral { background: #edf0f5; color: #546175; }
+    .uc6-progress-report .uc6-progress-number { font-size: 1.25rem; color: #234a92; }
+    .uc6-progress-report .uc6-progress-detail { min-width: 95px; }
+    .uc6-progress-report .uc6-progress-detail summary { color: #235aa3; cursor: pointer; font-size: .85rem; font-weight: 650; white-space: nowrap; }
+    .uc6-progress-report .uc6-progress-detail summary:hover { text-decoration: underline; }
+    .uc6-progress-report .uc6-progress-extra { font-size: .82rem; line-height: 1.65; color: #46546a; min-width: 180px; }
+    .uc6-progress-report .uc6-progress-extra a { display: inline-block; margin-top: 6px; }
+    .uc6-progress-report .uc6-progress-note { padding: 11px 20px; background: #f8fafc; color: #59677a; font-size: .79rem; border-top: 1px solid #ebeff5; }
+    @@media (max-width: 767px) {
+        .uc6-progress-report .uc6-progress-table tbody td, .uc6-progress-report .uc6-progress-table thead th { padding: 10px 12px; }
+        .uc6-progress-report .uc6-progress-heading { padding: 14px; }
+        .uc6-progress-report .uc6-progress-note { padding: 10px 14px; }
+    }
+    @@media print {
+        @@page { size: A4 landscape; margin: 10mm; }
+        .uc6-progress-report .uc6-no-print, .uc6-no-print, header, nav, footer { display: none !important; }
+        .uc6-progress-report .uc6-progress-panel { border: 0; }
+        .uc6-progress-report .uc6-progress-table { font-size: 9pt; }
+        .uc6-progress-report .uc6-progress-track { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
 </style>

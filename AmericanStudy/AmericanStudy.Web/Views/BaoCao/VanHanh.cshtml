@@ -1,4 +1,4 @@
-﻿@model AmericanStudy.Web.ViewModels.Uc6VanHanhV12Vm
+@model AmericanStudy.Web.ViewModels.Uc6VanHanhV12Vm
 @using AmericanStudy.Web.ViewModels
 @using System.Linq
 @{
@@ -11,122 +11,243 @@
         f.NguoiPhuTrachId, BoLocDaGui = true
     }) ?? "#";
     var groups = new[] {
-        (Key: "can_chu_y", Label: "Cần chú ý", Number: Model.TongCanChuY, Hint: "Học viên không trùng"),
-        (Key: "so_du", Label: "Số dư thấp", Number: Model.TongSoDuThap, Hint: $"{Model.TongAm} học viên dư âm"),
-        (Key: "nghi_hoc", Label: "Nghỉ liên tiếp", Number: Model.TongNghi, Hint: "Cảnh báo đang mở"),
-        (Key: "hoc_bu", Label: "Cần học bù", Number: Model.TongCanBu, Hint: "Bài đã dạy/chốt"),
-        (Key: "chua_lop", Label: "Chưa có lớp", Number: Model.TongChuaCoLop, Hint: "Đang học, chưa có lớp")
+        (Key: "can_chu_y", Label: "Cần chú ý", Number: Model.TongCanChuY, Unit: "học viên", Hint: "Có ít nhất một vấn đề"),
+        (Key: "so_du", Label: "Số dư thấp", Number: Model.TongSoDuThap, Unit: "học viên", Hint: "Dưới 3 buổi, kể cả âm"),
+        (Key: "nghi_hoc", Label: "Nghỉ liên tiếp", Number: Model.TongNghi, Unit: "học viên", Hint: "Có cảnh báo đang mở"),
+        (Key: "hoc_bu", Label: "Cần học bù", Number: Model.TongCanBu, Unit: "học viên", Hint: "Có bài đã dạy còn thiếu"),
+        (Key: "chua_lop", Label: "Chưa có lớp", Number: Model.TongChuaCoLop, Unit: "học viên", Hint: "Đang học, chưa xếp lớp")
     };
 }
-<div class="container-fluid my-4" style="max-width: 1400px">
-    <h2 class="text-primary h3">Báo cáo vận hành</h2>
+<div class="container-fluid my-4 uc6-simple-report" style="max-width:1400px">
+    <header class="mb-3">
+        <h2 class="h3 text-primary mb-1">Báo cáo vận hành</h2>
+        <p class="text-muted mb-0">Chọn một nhóm để xem những học viên cần theo dõi và xử lý.</p>
+    </header>
+
     <partial name="_BoLoc" model="@(new Uc6BoLocViewVm {
         Loc = f, ChuongTrinhs = report.ChuongTrinhs, TrinhDos = report.TrinhDos,
         HanhDong = "VanHanh", HanhDongCsv = "CsvVanHanh", VanHanh = true,
         LaStaff = staff, Nhom = Model.Nhom,
         NhanVienPhuTrachs = Model.NhanVienPhuTrachs })" />
-    @if (report.Loi != null) { <div class="alert alert-danger">@report.Loi</div> }
+    @if (report.Loi != null)
+    {
+        <div class="alert alert-danger">@report.Loi</div>
+    }
     else
     {
-        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 mb-3 uc6-no-print">
+        <nav class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 mb-3 uc6-no-print" aria-label="Chọn nhóm báo cáo vận hành">
             @foreach (var group in groups)
             {
                 <div class="col">
-                    <a href="@urlTab(group.Key)" class="card card-body h-100 text-decoration-none text-body @(Model.Nhom == group.Key ? "border-primary border-2" : "")"
+                    <a href="@urlTab(group.Key)"
+                       class="uc6-simple-tab @(Model.Nhom == group.Key ? "is-active" : "")"
                        aria-current="@(Model.Nhom == group.Key ? "page" : null)">
-                        <span class="small text-muted">@group.Label</span>
-                        <strong class="fs-4 @(group.Key == "so_du" && Model.TongAm > 0 ? "text-danger" : "text-primary")">@group.Number</strong>
-                        <span class="small text-muted">@group.Hint</span>
+                        <span class="uc6-simple-tab-label">@group.Label</span>
+                        <strong class="uc6-simple-tab-count">@group.Number <small>@group.Unit</small></strong>
+                        <span class="uc6-simple-tab-hint">@group.Hint</span>
                     </a>
                 </div>
             }
-        </div>
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h3 class="h5 mb-0">@groups.First(x => x.Key == Model.Nhom).Label <span class="text-muted small">(@Model.Dong.Count học viên)</span></h3>
-            <span class="small text-muted">Chọn “Mở” để xử lý tại chức năng gốc</span>
-        </div>
-        @if (report.CatGioiHan) { <div class="alert alert-warning">Bảng bị giới hạn @report.GioiHan học viên; số tổng quan được tính trên phần dữ liệu đã tải.</div> }
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped table-sm align-middle">
-                <thead class="table-light">
-                    @switch (Model.Nhom)
-                    {
-                        case "so_du":
-                            <tr><th>Học viên</th><th>NVĐT phụ trách</th><th>Hợp đồng</th><th>Số dư</th><th>Cảnh báo số dư mở từ</th><th>Tuổi (ngày)</th>@if (staff) { <th>SĐT liên hệ</th> }<th class="uc6-action">Xử lý</th></tr>
-                            break;
-                        case "nghi_hoc":
-                            <tr><th>Học viên</th><th>Lớp</th><th>Vắng liên tiếp</th><th>Cảnh báo mở từ</th><th>Tuổi (ngày)</th>@if (staff) { <th>SĐT liên hệ</th> }<th>NVĐT phụ trách</th><th class="uc6-action">Xử lý</th></tr>
-                            break;
-                        case "hoc_bu":
-                            <tr><th>Học viên</th><th>Lớp tính tiến độ</th><th>Bài cần học bù</th><th>Danh sách bài đã dạy/chốt</th><th class="uc6-action">Xử lý</th></tr>
-                            break;
-                        case "chua_lop":
-                            <tr><th>Học viên</th><th>Chương trình/trình độ</th><th>Hợp đồng hiệu lực</th><th>NVĐT phụ trách</th><th class="uc6-action">Xử lý</th></tr>
-                            break;
-                        default:
-                            <tr><th>Học viên</th><th>NVĐT phụ trách</th><th>Trạng thái</th><th>Số dư</th><th>Cảnh báo nghỉ</th><th>Bài cần bù</th><th>Chưa có lớp</th><th class="uc6-action">Xử lý</th></tr>
-                            break;
-                    }
-                </thead>
-                <tbody>
-                    @foreach (var r in (Model.Nhom == "nghi_hoc"
-                        ? Model.Dong.OrderByDescending(x => x.TuoiCanhBaoNghi ?? -1).ThenBy(x => x.MaHocVien)
-                        : Model.Nhom == "so_du"
-                            ? Model.Dong.OrderByDescending(x => x.SoDu < 0).ThenByDescending(x => x.TuoiCanhBaoSoDu ?? -1).ThenBy(x => x.MaHocVien)
-                            : Model.Dong.AsEnumerable()))
-                    {
-                        <tr>
-                            <td><strong>@r.MaHocVien</strong><div class="small">@r.HoTen</div></td>
-                            @switch (Model.Nhom)
-                            {
-                                case "so_du":
-                                    <td>@r.NguoiPhuTrach</td><td>@r.MaHopDong</td>
-                                    <td class="fw-semibold @(r.SoDu < 0 ? "text-danger" : "text-warning")">@r.SoDu</td>
-                                    <td>@(r.NgayCanhBaoSoDu?.ToString("dd/MM/yyyy") ?? "—")</td>
-                                    <td>@(r.TuoiCanhBaoSoDu?.ToString() ?? "—")</td>
-                                    @if (staff) { <td><div>@(r.SoLienHe ?? "—")</div><small class="text-muted">@(r.NhanLienHe ?? "Chưa có số liên hệ")</small></td> }
-                                    <td class="uc6-action">@if (staff) { <a class="btn btn-sm btn-outline-primary" asp-controller="SoBuoi" asp-action="ChiTiet" asp-route-id="@r.HocVienId">Mở hợp đồng</a> } else { <span class="small text-muted">NVĐT xử lý</span> }</td>
-                                    break;
-                                case "nghi_hoc":
-                                    <td>@r.LopHienTai</td><td>≥ 3 buổi</td>
-                                    <td>@(r.NgayCanhBaoNghi?.ToString("dd/MM/yyyy") ?? "—")</td>
-                                    <td>@(r.TuoiCanhBaoNghi?.ToString() ?? "—")</td>
-                                    @if (staff) { <td><div>@(r.SoLienHe ?? "—")</div><small class="text-muted">@(r.NhanLienHe ?? "Chưa có số liên hệ")</small></td> }
-                                    <td>@r.NguoiPhuTrach</td>
-                                    <td class="uc6-action">@if (staff) { <a class="btn btn-sm btn-outline-primary" asp-controller="CanhBao" asp-action="Index" asp-route-tuKhoa="@r.MaHocVien" asp-route-loai="absence" asp-route-trangThai="open">Mở cảnh báo</a> } else { <span class="small text-muted">NVĐT xử lý</span> }</td>
-                                    break;
-                                case "hoc_bu":
-                                    <td>@r.LopDoiChieu</td><td class="fw-semibold">@r.SoBaiThieu</td>
-                                    <td class="small" title="@r.ChiTietBaiCanBu">@(r.ChiTietBaiCanBu.Length > 100 ? r.ChiTietBaiCanBu[..100] + "…" : r.ChiTietBaiCanBu)</td>
-                                    <td class="uc6-action">@if (staff && r.LopDoiChieuId.HasValue) { <a class="btn btn-sm btn-outline-primary" asp-controller="P4" asp-action="TienDoHocVien" asp-route-lopHocId="@r.LopDoiChieuId" asp-route-hocVienId="@r.HocVienId">Xem tiến độ</a> } else { <span class="small text-muted">NVĐT xem tiến độ</span> }</td>
-                                    break;
-                                case "chua_lop":
-                                    <td>@r.ChuongTrinh / @r.TrinhDo</td><td>@r.MaHopDong</td><td>@r.NguoiPhuTrach</td>
-                                    <td class="uc6-action">@if (staff) { <a class="btn btn-sm btn-outline-primary" asp-controller="P1" asp-action="TimLop" asp-route-hocVienId="@r.HocVienId">Tìm lớp</a> } else { <span class="small text-muted">NVĐT xử lý</span> }</td>
-                                    break;
-                                default:
-                                    <td>@r.NguoiPhuTrach</td><td><span class="as-badge @(AsBadge.For(r.TrangThaiHocVien).CssClass)">@Uc6Nhan.HocVien(r.TrangThaiHocVien)</span></td>
-                                    <td class="@(r.SoDu < 0 ? "text-danger fw-semibold" : "")">@(r.SoDu?.ToString() ?? "—")</td>
-                                    <td>@r.CanhBaoNghiMo</td>
-                                    <td>@(r.CoDuLieuTienDoP4 ? r.SoBaiThieu.ToString() : "—")</td>
-                                    <td>@(r.ChuaCoLop ? "Có" : "Không")</td>
-                                    <td class="uc6-action">@if (staff) { <a class="btn btn-sm btn-outline-primary" asp-controller="HocVien" asp-action="ChiTiet" asp-route-id="@r.HocVienId">Mở học viên</a> } else { <span class="small text-muted">NVĐT xử lý</span> }</td>
-                                    break;
-                            }
-                        </tr>
-                    }
-                    @if (Model.Dong.Count == 0)
-                    {
-                        <tr><td colspan="@(Model.Nhom == "so_du" ? (staff ? 8 : 7) : Model.Nhom == "nghi_hoc" ? (staff ? 8 : 7) : Model.Nhom == "can_chu_y" ? 8 : 5)" class="text-muted text-center">Không có học viên thuộc nhóm này trong bộ lọc.</td></tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <p class="small text-muted mt-2">Số dư âm vẫn thuộc nhóm số dư thấp. @Model.ChuaCoTienDo học viên chưa xác định được bài cần bù từ dữ liệu tiến độ; không tính là 0 bài. Cảnh báo chỉ xác nhận đã đạt ngưỡng cảnh báo nghỉ ≥3 buổi; báo cáo không tự suy diễn độ dài chuỗi vắng chính xác.</p>
+        </nav>
+
+        @if (report.CatGioiHan)
+        {
+            <div class="alert alert-warning">Dữ liệu vượt giới hạn @report.GioiHan học viên; số tổng quan chỉ tính trên dữ liệu đã tải. Hãy thu hẹp bộ lọc.</div>
+        }
+
+        <section class="uc6-simple-panel">
+            <div class="uc6-simple-panel-heading">
+                <div>
+                    <h3 class="h5 mb-1">@groups.First(x => x.Key == Model.Nhom).Label (@Model.Dong.Count học viên)</h3>
+                    <p class="small text-muted mb-0">
+                        @if (Model.Nhom == "can_chu_y") { <text>Một học viên có thể thuộc nhiều nhóm; các thẻ phía trên không cộng lại thành tổng này.</text> }
+                        else if (Model.Nhom == "so_du") { <text>Chỉ hiển thị các hợp đồng có số dư dưới 3 buổi. Số dư âm vẫn được tính.</text> }
+                        else if (Model.Nhom == "nghi_hoc") { <text>Chỉ hiển thị học viên có cảnh báo nghỉ học đang mở.</text> }
+                        else if (Model.Nhom == "hoc_bu") { <text>Chỉ tính bài đã dạy/chốt mà học viên chưa có lượt Có mặt hợp lệ.</text> }
+                        else { <text>Học viên đang học nhưng chưa được xếp vào lớp chính.</text> }
+                    </p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 uc6-simple-table">
+                    <thead>
+                        @if (Model.Nhom == "can_chu_y")
+                        {
+                            <tr><th>Học viên</th><th>Vấn đề cần xử lý</th><th>NVĐT phụ trách</th><th class="uc6-action">Thao tác</th></tr>
+                        }
+                        else if (Model.Nhom == "so_du")
+                        {
+                            <tr><th>Học viên</th><th>Số buổi còn lại</th><th>NVĐT phụ trách</th><th>Thông tin thêm</th><th class="uc6-action">Thao tác</th></tr>
+                        }
+                        else if (Model.Nhom == "nghi_hoc")
+                        {
+                            <tr><th>Học viên</th><th>Lớp</th><th>Cảnh báo nghỉ</th><th>Thông tin thêm</th><th class="uc6-action">Thao tác</th></tr>
+                        }
+                        else if (Model.Nhom == "hoc_bu")
+                        {
+                            <tr><th>Học viên</th><th>Lớp đối chiếu</th><th>Bài cần bù</th><th>Chi tiết</th><th class="uc6-action">Thao tác</th></tr>
+                        }
+                        else
+                        {
+                            <tr><th>Học viên</th><th>Chương trình / trình độ</th><th>Hợp đồng</th><th class="uc6-action">Thao tác</th></tr>
+                        }
+                    </thead>
+                    <tbody>
+                        @foreach (var r in (Model.Nhom == "nghi_hoc"
+                            ? Model.Dong.OrderByDescending(x => x.TuoiCanhBaoNghi ?? -1).ThenBy(x => x.MaHocVien)
+                            : Model.Nhom == "so_du"
+                                ? Model.Dong.OrderByDescending(x => x.SoDu < 0).ThenByDescending(x => x.TuoiCanhBaoSoDu ?? -1).ThenBy(x => x.MaHocVien)
+                                : Model.Dong.AsEnumerable()))
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@r.HoTen</strong>
+                                    <div class="small text-muted">@r.MaHocVien</div>
+                                    @if (Model.Nhom == "can_chu_y")
+                                    {
+                                        <div class="small text-muted mt-1">@Uc6Nhan.HocVien(r.TrangThaiHocVien)</div>
+                                    }
+                                </td>
+                                @switch (Model.Nhom)
+                                {
+                                    case "so_du":
+                                        <td>
+                                            <strong class="uc6-simple-number @(r.SoDu < 0 ? "text-danger" : "text-warning")">@(r.SoDu?.ToString() ?? "—")</strong>
+                                            <span class="small text-muted">buổi</span>
+                                        </td>
+                                        <td>@r.NguoiPhuTrach</td>
+                                        <td>
+                                            <details class="uc6-simple-detail">
+                                                <summary>Xem thêm</summary>
+                                                <div class="uc6-simple-extra mt-2">
+                                                    <div>Hợp đồng: @r.MaHopDong</div>
+                                                    <div>Cảnh báo mở: @(r.NgayCanhBaoSoDu?.ToString("dd/MM/yyyy") ?? "—")</div>
+                                                    <div>Thời gian mở: @(r.TuoiCanhBaoSoDu?.ToString() ?? "—") ngày</div>
+                                                    @if (staff)
+                                                    {
+                                                        <div>@(r.NhanLienHe ?? "Liên hệ"): @(r.SoLienHe ?? "Chưa có")</div>
+                                                    }
+                                                </div>
+                                            </details>
+                                        </td>
+                                        <td class="uc6-action">
+                                            @if (staff) { <a class="btn btn-sm btn-outline-primary" asp-controller="SoBuoi" asp-action="ChiTiet" asp-route-id="@r.HocVienId">Xem hợp đồng</a> }
+                                            else { <span class="small text-muted">NVĐT xử lý</span> }
+                                        </td>
+                                        break;
+                                    case "nghi_hoc":
+                                        <td>@r.LopHienTai</td>
+                                        <td><span class="uc6-simple-pill is-warning">Nghỉ ≥ 3 buổi</span></td>
+                                        <td>
+                                            <details class="uc6-simple-detail">
+                                                <summary>Xem thêm</summary>
+                                                <div class="uc6-simple-extra mt-2">
+                                                    <div>NVĐT: @r.NguoiPhuTrach</div>
+                                                    <div>Mở từ: @(r.NgayCanhBaoNghi?.ToString("dd/MM/yyyy") ?? "—")</div>
+                                                    <div>Thời gian mở: @(r.TuoiCanhBaoNghi?.ToString() ?? "—") ngày</div>
+                                                    @if (staff)
+                                                    {
+                                                        <div>@(r.NhanLienHe ?? "Liên hệ"): @(r.SoLienHe ?? "Chưa có")</div>
+                                                    }
+                                                </div>
+                                            </details>
+                                        </td>
+                                        <td class="uc6-action">
+                                            @if (staff) { <a class="btn btn-sm btn-outline-primary" asp-controller="CanhBao" asp-action="Index" asp-route-tuKhoa="@r.MaHocVien" asp-route-loai="absence" asp-route-trangThai="open">Xem cảnh báo</a> }
+                                            else { <span class="small text-muted">NVĐT xử lý</span> }
+                                        </td>
+                                        break;
+                                    case "hoc_bu":
+                                        <td>@r.LopDoiChieu</td>
+                                        <td><span class="uc6-simple-pill is-warning">@r.SoBaiThieu bài</span></td>
+                                        <td>
+                                            <details class="uc6-simple-detail">
+                                                <summary>Xem bài còn thiếu</summary>
+                                                <div class="uc6-simple-extra mt-2" style="white-space:normal">@r.ChiTietBaiCanBu</div>
+                                            </details>
+                                        </td>
+                                        <td class="uc6-action">
+                                            @if (staff && r.LopDoiChieuId.HasValue) { <a class="btn btn-sm btn-outline-primary" asp-controller="P4" asp-action="TienDoHocVien" asp-route-lopHocId="@r.LopDoiChieuId" asp-route-hocVienId="@r.HocVienId">Xem tiến độ</a> }
+                                            else { <span class="small text-muted">NVĐT xem tiến độ</span> }
+                                        </td>
+                                        break;
+                                    case "chua_lop":
+                                        <td><strong>@r.ChuongTrinh</strong><div class="small text-muted">@r.TrinhDo</div></td>
+                                        <td>@r.MaHopDong</td>
+                                        <td class="uc6-action">
+                                            @if (staff) { <a class="btn btn-sm btn-outline-primary" asp-controller="P1" asp-action="TimLop" asp-route-hocVienId="@r.HocVienId">Tìm lớp</a> }
+                                            else { <span class="small text-muted">NVĐT xử lý</span> }
+                                        </td>
+                                        break;
+                                    default:
+                                        <td class="uc6-simple-issues">
+                                            @if (r.SoDu < 3)
+                                            {
+                                                <span class="uc6-simple-pill @(r.SoDu < 0 ? "is-danger" : "is-warning")">Số dư @(r.SoDu?.ToString() ?? "—") buổi</span>
+                                            }
+                                            @if (r.CanhBaoNghiMo > 0)
+                                            {
+                                                <span class="uc6-simple-pill is-warning">Nghỉ liên tiếp</span>
+                                            }
+                                            @if (r.CoDuLieuTienDoP4 && r.SoBaiThieu > 0)
+                                            {
+                                                <span class="uc6-simple-pill is-warning">Cần bù @r.SoBaiThieu bài</span>
+                                            }
+                                            @if (r.ChuaCoLop)
+                                            {
+                                                <span class="uc6-simple-pill is-neutral">Chưa có lớp</span>
+                                            }
+                                            @if (!r.CoDuLieuTienDoP4)
+                                            {
+                                                <span class="small text-muted d-block mt-1">Chưa đủ dữ liệu để đối chiếu bài còn thiếu</span>
+                                            }
+                                        </td>
+                                        <td>@r.NguoiPhuTrach</td>
+                                        <td class="uc6-action">
+                                            @if (staff) { <a class="btn btn-sm btn-outline-primary" asp-controller="HocVien" asp-action="ChiTiet" asp-route-id="@r.HocVienId">Mở học viên</a> }
+                                            else { <span class="small text-muted">NVĐT xử lý</span> }
+                                        </td>
+                                        break;
+                                }
+                            </tr>
+                        }
+                        @if (Model.Dong.Count == 0)
+                        {
+                            var col = Model.Nhom == "can_chu_y" || Model.Nhom == "chua_lop" ? 4 : 5;
+                            <tr><td colspan="@col" class="text-muted text-center py-4">Không có học viên trong nhóm này theo bộ lọc hiện tại.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="uc6-simple-note">
+                Các nhóm có thể trùng học viên. Dấu “—” là chưa có số liệu, không đồng nghĩa với 0. Chọn “Xem thêm” để đọc thông tin phụ.
+            </div>
+        </section>
     }
 </div>
-<style media="print">
-    @@page { size: A4 landscape; margin: 10mm; }
-    .uc6-no-print, .uc6-action, header, nav, footer { display: none !important; }
-    body { color: #000; } table { font-size: 9pt; }
+<style>
+.uc6-simple-report .uc6-simple-tab{display:flex;flex-direction:column;gap:5px;min-height:105px;padding:13px 15px;border:1px solid #dbe2ec;border-radius:12px;background:#fff;text-decoration:none;color:#25354d}
+.uc6-simple-report .uc6-simple-tab:hover{border-color:#5177ba;background:#f8faff}
+.uc6-simple-report .uc6-simple-tab.is-active{border:2px solid #315bb0;padding:12px 14px;background:#f1f5ff}
+.uc6-simple-report .uc6-simple-tab-label{font-size:.83rem;font-weight:650}
+.uc6-simple-report .uc6-simple-tab-count{font-size:1.43rem;line-height:1.1;color:#254b93}
+.uc6-simple-report .uc6-simple-tab-count small{font-size:.72rem;font-weight:500;color:#64748b}
+.uc6-simple-report .uc6-simple-tab-hint{font-size:.72rem;color:#64748b}
+.uc6-simple-report .uc6-simple-panel{overflow:hidden;border:1px solid #e0e6ef;border-radius:12px;background:#fff}
+.uc6-simple-report .uc6-simple-panel-heading{padding:17px 20px;border-bottom:1px solid #e6eaf0}
+.uc6-simple-report .uc6-simple-table{font-size:.94rem}
+.uc6-simple-report .uc6-simple-table thead th{background:#f3f6fb;color:#344761;padding:12px 15px;white-space:nowrap;font-size:.82rem;border-bottom:1px solid #e2e8f0}
+.uc6-simple-report .uc6-simple-table td{padding:14px 15px;border-color:#edf0f4}
+.uc6-simple-report .uc6-simple-table tbody tr:hover{background:#fafcff}
+.uc6-simple-report .uc6-simple-number{font-size:1.3rem;font-weight:750}
+.uc6-simple-report .uc6-simple-issues{min-width:230px}
+.uc6-simple-report .uc6-simple-pill{display:inline-block;border-radius:20px;font-size:.76rem;font-weight:650;padding:5px 10px;margin:2px}
+.uc6-simple-report .uc6-simple-pill.is-warning{background:#fff1d5;color:#895700}
+.uc6-simple-report .uc6-simple-pill.is-danger{background:#fae5e5;color:#a62727}
+.uc6-simple-report .uc6-simple-pill.is-neutral{background:#eaf0f7;color:#355980}
+.uc6-simple-report .uc6-simple-detail summary{cursor:pointer;color:#275da3;font-weight:650;font-size:.85rem;white-space:nowrap}
+.uc6-simple-report .uc6-simple-extra{font-size:.83rem;color:#44526a;line-height:1.7;min-width:150px}
+.uc6-simple-report .uc6-simple-note{background:#f8fafc;border-top:1px solid #e5eaf1;color:#64748b;padding:11px 19px;font-size:.8rem}
+@@media(max-width:700px){.uc6-simple-report .uc6-simple-table{min-width:650px}}
+@@media print{@@page{size:A4 landscape;margin:10mm}.uc6-no-print,.uc6-action,header,nav,footer{display:none!important}.uc6-simple-report .uc6-simple-panel{border:none}.uc6-simple-report .uc6-simple-table{font-size:9pt}}
 </style>
